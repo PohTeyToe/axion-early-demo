@@ -16,27 +16,27 @@ const four = reports.filter(r => r.group === "lead" || r.group === "filter").sor
 const rest = reports.filter(r => !four.includes(r)), leads = four.slice(0, 2);
 const FILTER = "Here, “foam” means the air filter";
 
-let step = "ask", now = TODAY, paused = false, run = 0, opener;
+let step = "ask", now = TODAY, added = rest.length, paused = false, run = 0, opener;
 
-const slips = new Map(reports.map((r, i) => [r, el("div", { className: "slip", style: `--i:${i}`, onclick: () => step === "four" && openCard(r, $("traybtn")) })]));
+const slips = new Map(reports.map(r => [r, el("div", { className: "slip", onclick: () => step === "four" && openCard(r, $("traybtn")) })]));
 $("slips").append(...slips.values());
 const months = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 7));
 const monthName = m => show(m, { month: "short" }) + " ’" + m.slice(2, 4);
-$("months").append(...months.map((m, i) => el("span", { textContent: i % 3 || i === 15 ? "" : monthName(m) })));
+$("months").append(...months.map((m, i) => el("span", { textContent: i === 15 ? "received" : i % 3 ? "" : monthName(m) })));
 
 function place() {
-  $("traylabel").textContent = step === "four" ? `No “foam” in 2023: ${rest.length}` : "Set aside"; $("normal").hidden = step === "ask" || step === "wind"; $("traybtn").hidden = step !== "four";
+  $("traylabel").textContent = `No “foam” in 2023: ${rest.length}`; $("normal").hidden = step === "ask"; $("traybtn").hidden = step !== "four";
   const small = phone.matches, board = $("board"), W = board.clientWidth, spot = new Map();
-  board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask" || step === "wind");
+  board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask"); board.classList.toggle("before", step === "ask" && !added); $("filtertag").style.display = step === "ask" ? "none" : "";
   $("cal").style.height = "";
-  let w = small ? 16 : 30, h = small ? 13 : 24;
+  let w = small ? 16 : 30, h = small ? step === "ask" ? 12 : 13 : 24;
   if (step === "proof") { [w, h] = [11, 9]; if (small) board.style.height = "430px"; else board.style.height = ""; drawChart(spot, W, board.clientHeight - 14); }
   else {
     $("chart").replaceChildren();
-    if (small) { const four = step === "four", cal = four ? $("notes").offsetHeight + 54 : 200; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 14 + (four ? 160 : 0)}px`; }
+    if (small) { const four = step === "four", cal = four ? $("notes").offsetHeight + 54 : 196; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 14 + (four ? 160 : 0)}px`; }
     else board.style.height = step === "four" ? `${$("notes").offsetHeight + 74}px` : "";
     const cal = $("cal"), tray = $("tray"), pitch = (cal.clientWidth - 24) / 16, tw = small ? 17 : 24, per = Math.floor((tray.clientWidth - 22) / (tw + 4)), height = {};
-    if (step !== "four") { w = Math.min(w, pitch - 3); if (!small) h = Math.min(h, (cal.clientHeight - 46) / 9 - 4); }   // nine reports in the tallest month
+    if (step !== "four") { w = Math.min(w, pitch - 3); if (!small) h = Math.min(h, (cal.clientHeight - 78) / 9 - 4); }   // nine reports in the tallest month, under the key
     [...$("months").children].forEach((s, i) => s.style.left = `${12 + pitch * (i + .5)}px`);
     const top = small ? 60 : $("traylabel").offsetTop + $("traylabel").offsetHeight + 12, room = tray.clientHeight - top - (small ? 8 : $("traybtn").offsetHeight + 24), row = Math.min(h + 6, (room - h) / Math.max(1, Math.ceil(rest.length / per) - 1));
     for (const r of reports) {
@@ -50,7 +50,7 @@ function place() {
   for (const [r, s] of slips) {
     s.style.transform = `translate(${spot.get(r)[0]}px,${spot.get(r)[1]}px)`;
     const told = step === "four" || step === "proof";
-    for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r), lead: told && r.group === "lead", filter: r.key === "11474719" && told || r.group === "filter" && step === "four", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
+    for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r) || step === "ask" && rest.includes(r) && rest.indexOf(r) < added, had: step === "ask" && four.includes(r), lead: told && r.group === "lead", filter: r.key === "11474719" && told || r.group === "filter" && step === "four", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
   }
   const day = toIso(now);
   $("day").textContent = show(day, { month: "short", day: "numeric" }); $("year").textContent = day.slice(0, 4);
@@ -79,36 +79,38 @@ function say(head, text, ...buttons) {
 const focusHead = () => $("head").focus({ preventScroll: true });
 const light = part => { $("filter").classList.toggle("lit", part === "filter"); $("foam").classList.toggle("lit", part === "foam"); };
 
-// Turns the clock. Pause holds it; a restart cancels it.
-function turn(to, ms) {
-  const id = ++run, from = now;
-  if (still.matches) { now = to; return Promise.resolve(true); }
-  $("pause").hidden = false;
-  return new Promise(done => {
-    let f = 0, last = performance.now();
-    requestAnimationFrame(function tick(t) {
-      if (id !== run) return done(false);
-      if (!paused) f = Math.min(1, f + Math.min(50, t - last) / ms);
-      last = t; now = Math.round(from + (to - from) * f); place();
-      f < 1 ? requestAnimationFrame(tick) : done(true);
-    });
-  });
+// Runs one motion: draw gets 0 to 1. Pause holds it, and the next step or a restart cancels it.
+function play(ms, draw) {
+  const id = ++run; let f = 0, last = performance.now();
+  if (still.matches) { draw(1); return Promise.resolve(true); }
+  draw(0);
+  return new Promise(done => requestAnimationFrame(function tick(t) {
+    if (id !== run) return done(false);
+    if (!paused) f = Math.min(1, f + Math.min(50, Math.max(0, t - last)) / ms);
+    last = t; draw(f); place();
+    f < 1 ? requestAnimationFrame(tick) : done(true);
+  }));
+}
+const part = (f, a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
+
+// The FDA's January 2023 text, then the clock runs to today, then the word shows up in the other 63.
+// They change together after the clock stops, because the record doesn't say when each one did.
+async function open() {
+  $("pause").hidden = still.matches;
+  if (await play(4400, f => { now = Math.round(THEN + (TODAY - THEN) * part(f, .2, .72)); added = Math.round(rest.length * part(f, .76, 1)); })) $("pause").hidden = true;
 }
 function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pause"; document.body.classList.toggle("paused", on); }
 
-async function decide(raise) {
-  step = "wind"; $("clock").classList.toggle("ring", raise);
-  $("drawer").textContent = `Turning back to ${nice(data.archive)}, the oldest copy of these FDA files we found.`;
-  say(raise ? "You raised the alarm. Now check it." : "You waited. Now check that.", "The FDA's site shows today's wording. What did these reports say before?"); place(); focusHead();
-  if (!await turn(THEN, 3200)) return;
-  $("pause").hidden = true; setPaused(false); step = "four";
-  $("drawer").textContent = `${nice(data.archive)}: the FDA's own files, kept by the Internet Archive.`;
+function decide(raise) {
+  const from = now;
+  setPaused(false); $("pause").hidden = true; step = "four"; $("clock").classList.toggle("ring", raise);
+  play(900, f => { now = Math.round(from + (THEN - from) * f); });      // back to the text these four are quoted from
+  $("drawer").textContent = `${nice(data.archive)}: the FDA's own files, kept by the Internet Archive. ${data.older} reports from before 2020 aren't shown.`;
   $("callabel").textContent = "Said “foam” in 2023: 4";
   $("notes").replaceChildren(...four.map(r => el("button", { type: "button", className: `note ${r.group}`, onclick: e => openCard(r, e.currentTarget) },
     el("b", { textContent: r.group === "lead" ? "Damaged foam" : FILTER }), ...marked(calm(r.then)), el("small", { textContent: `Received ${nice(r.received)}` }))));
-  const others = ` In the other ${rest.length} the word came later. ${data.batch} now say they were closed complaints, “reassessed as reportable foam degradation complaints”.`;
-  if (raise) say("Of your 67 reports, only 4 said “foam” in January 2023.", `That's in the FDA's own file. Two of the 4 mean the air filter. Two name damaged foam.${others}`, ["When was that written?", proof]);
-  else say("You waited. Two of the 67 named damaged foam.", `In the FDA's January 2023 file only 4 said “foam”, and two of those mean the air filter.${others}`, ["When was that written?", proof]);
+  say(raise ? "You raised the alarm. Two of the 4 name damaged foam." : "You waited. Two of the 4 name damaged foam.",
+    `The other two mean the air filter. In the remaining ${rest.length} the word came after January 2023. ${data.batch} now say they were closed complaints, “reassessed as reportable foam degradation complaints”.`, ["When was that written?", proof]);
   place(); focusHead();
 }
 
@@ -126,8 +128,8 @@ function proof() {
 }
 
 function restart() {
-  run++; step = "ask"; now = TODAY; setPaused(false); light(); $("pause").hidden = true; $("clock").classList.remove("ring");
-  $("notes").replaceChildren(); $("callabel").textContent = opening.label; $("drawer").textContent = opening.drawer;
+  run++; step = "ask"; now = TODAY; added = rest.length; setPaused(false); light(); $("pause").hidden = true; $("clock").classList.remove("ring");
+  $("notes").replaceChildren(); $("drawer").textContent = opening.drawer;
   say(opening.head, opening.text, ...choices); place(); focusHead();
 }
 
@@ -156,7 +158,7 @@ function closeCard() {
   $("card").hidden = true; light(); if (opener?.isConnected) opener.focus({ preventScroll: true });
 }
 
-const opening = { head: $("head").textContent, text: $("text").textContent, label: $("callabel").textContent, drawer: $("drawer").textContent };
+const opening = { head: $("head").textContent, text: $("text").textContent, drawer: $("drawer").textContent };
 const choices = [["Raise the alarm", () => decide(true)], ["Keep watching", () => decide(false), "alt"]];
 const routine = rest.find(r => r.group === "batch" && /service center/i.test(r.then));       // start with a routine service report
 $("traybtn").onclick = e => openCard(routine, e.currentTarget);
@@ -168,7 +170,7 @@ addEventListener("keydown", e => {
   const stops = [...$("card").querySelectorAll("a,button")], i = stops.indexOf(document.activeElement);
   e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
 });
-say(opening.head, opening.text, ...choices); place(); document.fonts.ready.then(place);
+say(opening.head, opening.text, ...choices); open(); place(); document.fonts.ready.then(place);
 
 // One bar for every answer: first text, later text, can't tell.
 const PLACES = [["first", "In the first text"], ["later", "Only in later text"], ["unsure", "Can't tell"]];

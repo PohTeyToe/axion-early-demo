@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Was the early warning really early?</title>
-<meta name="description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see which ones said it first.">
+<meta name="description" content="67 FDA reports mention foam today. In January 2023, 4 did. See which ones, and what it takes to trust an early warning.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://axion-early-demo.vercel.app/">
 <meta property="og:title" content="Was the early warning really early?">
-<meta property="og:description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see which ones said it first.">
+<meta property="og:description" content="67 FDA reports mention foam today. In January 2023, 4 did. See which ones, and what it takes to trust an early warning.">
 <meta property="og:image" content="https://axion-early-demo.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="67 FDA reports stacked by month, beside an alarm clock and a breathing machine cut away to show its foam.">
+<meta property="og:image:alt" content="67 FDA reports stacked by month. 4 are blue and mentioned foam in January 2023. 63 are yellow, with the word added since.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23e4532f'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23fff'/%3E%3Cpath d='M16 11v6l4 2' fill='none' stroke='%2317324d' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/zilla-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,15 +24,16 @@
   <div class="say">
     <p class="clip"><a href="https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system"><b>Axion</b> on FDA reports: “a free and powerful early warning system”</a></p>
     <div aria-live="polite">
-      <h1 id="head" tabindex="-1">67 FDA reports mention foam. Raise the alarm?</h1>
-      <p id="text">You're the “Market Signal Miner” Axion suggests. Philips announced a foam risk in Respironics machines on April 26, 2021. These arrived first.</p>
+      <h1 id="head" tabindex="-1">67 FDA reports mention foam today.
+In January 2023, 4&nbsp;did.</h1>
+      <p id="text">You're the “Market Signal Miner” Axion suggests. These Respironics reports predate Philips' notice of a foam risk. Are 4 enough?</p>
     </div>
     <div class="acts" id="acts"></div>
   </div>
 
   <div class="board" id="board">
-    <div class="sheet cal" id="cal"><b id="callabel">Received</b><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
-    <div class="sheet tray" id="tray"><b id="traylabel">Set aside</b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
+    <div class="sheet cal" id="cal"><b id="callabel"></b><ul class="legend" id="key"><li class="first">In January 2023: 4</li><li class="later">Added since: 63</li></ul><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
+    <div class="sheet tray" id="tray"><b id="traylabel"></b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
     <div id="chart"></div>
     <div id="slips" aria-hidden="true"></div>
     <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardhead" hidden></div>
@@ -58,11 +59,11 @@
       <path class="part" id="foam" d="M516 108h122v24H540v30h98v24H516a8 8 0 0 1-8-8v-62a8 8 0 0 1 8-8z"/>
       <path class="holes" d="M522 120h108M528 134v30M522 176h108"/>
       <circle class="dial" cx="752" cy="147" r="31"/><circle class="light" cx="752" cy="147" r="7"/>
-      <text class="tag" x="470" y="60" text-anchor="end">Air filter</text><path class="ink thin" d="M447 68v38"/>
+      <g id="filtertag"><text class="tag" x="470" y="60" text-anchor="end">Air filter</text><path class="ink thin" d="M447 68v38"/></g>
       <text class="tag" x="530" y="60">Sound foam (recalled)</text><path class="ink thin" d="M590 68v38"/>
     </g>
   </svg>
-  <div class="drawer"><p id="drawer">143 from before 2020 aren't shown.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
+  <div class="drawer"><p id="drawer">Clock: date of the FDA text.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
 </section>
 
 <section class="try">

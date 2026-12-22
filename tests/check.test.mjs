@@ -30,8 +30,13 @@ test("the four groups cover all 67 once", () => {
   assert.deepEqual([n("batch"), n("lead"), n("other"), n("filter"), new Set(data.reports.map(r => r.key)).size, data.batch], [55, 2, 8, 2, 67, 55]);
 });
 test("numbers typed into page text match the data", () => {
-  for (const s of [`${data.reports.length} FDA reports mention foam`, "Of your 67 reports, only 4", "Two of the 67", `${data.older} from before 2020`, "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
-  assert.equal(archive.words.respironics_foam.said_it.length, 4);
+  for (const s of [`${data.reports.length} FDA reports mention foam today.\nIn January 2023, 4&nbsp;did.`, "In January 2023: 4<", "Added since: 63<", "Two of the 4 name damaged foam", "The other two mean the air filter", "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
+  assert.equal(archive.words.respironics_foam.said_it.length, 4); assert.equal(data.older, 143); assert.match(page, /\$\{data\.older\} reports from before 2020/);
+});
+
+test("the opening states the finding in under 12 words, and doesn't say when in between the word was added", () => {
+  const head = /<h1[^>]*>([^<]+)</.exec(file("index.html"))[1]; assert.ok(head.split(/\s+|&nbsp;/).length < 12, head);
+  assert.doesNotMatch(head, /2020|early|only/); assert.match(page, /the record doesn't say when each one did/);
 });
 
 // One test per blocker from the first December 22 review. The ones that need a browser are in page.flow.js.
