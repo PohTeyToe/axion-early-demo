@@ -1,0 +1,48 @@
+{
+ "fetched_at": "2026-12-22T12:32:46+00:00",
+ "url": "https://api.fda.gov/device/recall.json?search=res_event_number:88058+res_event_number:88071&limit=100",
+ "results": [
+  {
+   "res_event_number": "88071",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "Trilogy 100, Trilogy 200, Garbin Plus, Aeris, LifeVent Continuous Ventilators.",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the devices air pathway and be ingested or inhaled by the user, and the PE-PUR foam may off-gas certain chemicals."
+  },
+  {
+   "res_event_number": "88071",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "A-Series BiPAP Hybrid A30 (not marketed in US), A-Series BiPAP V30 Auto Continuous Ventilator, Minimum Ventilatory Support, Facility Use",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the devices air pathway and be ingested or inhaled by the user, and the PE-PUR foam may off-gas certain chemicals."
+  },
+  {
+   "res_event_number": "88071",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "A-Series BiPAP A 40, A-Series BiPAP A30 Continuous Ventilator, Non-life Supporting",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the devices air pathway and be ingested or inhaled by the user, and the PE-PUR foam may off-gas certain chemicals."
+  },
+  {
+   "res_event_number": "88058",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "Philips Respironics E30 with Humidifier, Continuous Ventilator, Minimum Ventilatory Support, Facility Use; Product Numbers DSX9999H11, INX9999H19, RINX9999H19\n\n The Philips Respironics E30 ventilator is intended to provide invasive and non-invasive ventilatory support for individuals with Respiratory Insufficiency. It is specifically for the care of adult and pediatric patients >7 years of age and >18kgs.",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the device s the air pathway and be ingested or inhaled by the user, and the PE-PUR foam  may off-gas certain chemicals."
+  },
+  {
+   "res_event_number": "88058",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "DreamStation ASV, DreamStation ST, AVAPS, SystemOne ASV4, C-Series ASV, C-Series S/T and AVAPS, OmniLab Advanced+ Continuous Ventilator, Non-life Supporting\n\nThe Philips Respironics E30 ventilator is intended to provide invasive and non-invasive ventilatory support for individuals with Respiratory Insufficiency. It is specifically for the care of adult and pediatric patients >7 years of age and >18kgs.",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the device s the air pathway and be ingested or inhaled by the user, and the PE-PUR foam  may off-gas certain chemicals."
+  },
+  {
+   "res_event_number": "88058",
+   "event_date_initiated": "2021-06-14",
+   "recalling_firm": "Philips Respironics, Inc.",
+   "product_description": "SystemOne (Q-Series), DreamStation, \tDreamStation Go, Dorma 400, Dorma 500, REMstar SE Auto Noncontinuous Ventilators\n\nThe Philips Respironics E30 ventilator is intended to provide invasive and non-invasive ventilatory support for individuals with Respiratory Insufficiency. It is specifically for the care of adult and pediatric patients >7 years of age and >18kgs.",
+   "reason_for_recall": "The polyester-based polyurethane (PE-PUR) foam may degrade into particles which may enter the device s the air pathway and be ingested or inhaled by the user, and the PE-PUR foam  may off-gas certain chemicals."
+  }
+ ]
+}

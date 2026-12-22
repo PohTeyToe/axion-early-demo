@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would this early warning have been early?</title>
+<meta name="description" content="67 FDA reports mention foam before a breathing machine recall. Wind the clock back and see how many were really there.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section class="room" aria-labelledby="head">
+  <div class="say" aria-live="polite">
+    <p class="small" id="eyebrow">Philips Respironics breathing machines, recalled June 14, 2021</p>
+    <h1 id="head">67 earlier reports mention foam. Would you raise the alarm?</h1>
+    <p id="text">Foam breaking down inside the machines led to the recall. These FDA reports arrived in the 16 months before the risk was announced.</p>
+    <div class="acts" id="acts"></div>
+    <p class="small quote">Axion says to treat reports like these as <a href="https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system">“a free and powerful early warning system”</a>.</p>
+  </div>
+
+  <div class="board" id="board">
+    <div class="sheet" id="cal"><b>Received by the FDA</b><div id="months"></div></div>
+    <div class="sheet tray" id="tray"><b>Added to later</b></div>
+    <div id="slips"></div>
+    <div class="card" id="card" role="dialog" aria-labelledby="cardhead" hidden></div>
+  </div>
+
+  <svg class="stand" id="stand" viewBox="0 0 1000 250" role="img" aria-label="A nightstand with an alarm clock and a breathing machine. The machine is cut away to show a filter at the air inlet and the sound foam inside.">
+    <rect class="wood" y="212" width="1000" height="38"/><rect class="edge" y="212" width="1000" height="7"/>
+    <g id="clock">
+      <path class="ink" d="M94 200l-16 14M206 200l16 14"/>
+      <g id="bells"><path class="red" d="M78 70a34 34 0 0 1 52-34zM222 70a34 34 0 0 0-52-34z"/><path class="ink" d="M150 44V26M138 26h24"/></g>
+      <circle class="red" cx="150" cy="130" r="86"/><circle class="face" cx="150" cy="130" r="70"/>
+      <path class="ink thin" d="M150 68v8M150 184v8M88 130h8M204 130h8"/>
+      <path class="ink" id="hour" d="M150 130V96"/><path class="ink thin" id="minute" d="M150 130V80"/>
+      <text id="day" x="150" y="116"></text><text id="year" x="150" y="172"></text>
+    </g>
+    <g id="machine">
+      <path class="hose" d="M800 150c70-20 60 58 104 52s20-92 66-84"/>
+      <path class="mask" d="M940 84c34-14 58 6 52 34s-40 34-56 16-20-40 4-50z"/>
+      <rect class="body" x="400" y="76" width="410" height="138" rx="30"/>
+      <rect class="inside" x="424" y="98" width="270" height="94" rx="14"/>
+      <rect class="part" id="filter" x="434" y="108" width="26" height="74" rx="4"/>
+      <path class="air" d="M340 146h84M466 146h38M642 146h150"/>
+      <path class="part" id="foam" d="M508 108h130v24h-106v26h106v24H508z"/>
+      <circle class="dial" cx="752" cy="146" r="30"/><circle class="light" cx="752" cy="146" r="7"/>
+      <text class="tag" id="filtertag" x="447" y="62" text-anchor="end">Air filter</text><path class="ink thin" d="M447 68v38"/>
+      <text class="tag" id="foamtag" x="590" y="62">Sound foam (recalled)</text><path class="ink thin" d="M590 68v40"/>
+    </g>
+  </svg>
+  <div class="wind" id="wind" hidden>
+    <label for="date">Set the clock <output id="out"></output></label>
+    <input type="range" id="date"><button id="pause" class="plain">Pause</button>
+  </div>
+</section>
+
+<section class="normal">
+  <h2>Is the tray always this full?</h2>
+  <div id="compare"></div>
+  <p class="small">Same search for each, January 2020 to April 25, 2021. The bar is the share with a follow-up after that.</p>
+</section>
+
+<section class="try">
+  <h2>Try your own alarm</h2>
+  <form id="form">
+    <label>Device maker <input name="maker" value="ResMed" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9 &amp;.\-]+" list="makers" autocomplete="off"></label><datalist id="makers"></datalist>
+    <label>One word <input name="word" value="battery" required maxlength="24" pattern="[A-Za-z]{3,}"></label>
+    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="2010-01-01" required></label>
+    <button>Ask the FDA</button>
+  </form>
+  <div id="result" aria-live="polite"></div>
+</section>
+<footer class="small">Real public records from openFDA, saved December 22, 2026. The drawing is a sketch, not a product diagram. A report doesn't prove a device caused harm. Not affiliated with Axion, Philips or the FDA. <a href="https://www.fda.gov/medical-devices/respiratory-devices/recalled-philips-ventilators-bipap-machines-and-cpap-machines">About the recall</a>.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

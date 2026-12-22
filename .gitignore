@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+.env*
+.vercel/
+BRIEF.md
+REVIEW.md
+screenshots/
+__pycache__/
