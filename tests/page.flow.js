@@ -13,7 +13,7 @@ async page => {
   };
   const head = p => p.textContent('#head'), focus = p => p.evaluate(() => document.activeElement.textContent.slice(0, 30)), side = p => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   const done = p => p.waitForFunction(() => !document.querySelector('#form button').disabled, null, { timeout: 25000 });
-  const ask = async (p, maker, word, date) => { await p.fill('[name=maker]', maker); await p.fill('[name=word]', word); if (date) await p.fill('[name=date]', date); await p.click('#form button');
+  const ask = async (p, maker, word) => { await p.fill('[name=maker]', maker); await p.fill('[name=word]', word); await p.click('#form button');
     if (!await p.evaluate(() => document.querySelector('#form').checkValidity())) return 'blocked'; await done(p); return p.textContent('#result'); };
   await Promise.all([
     run('keyboard, reduced motion, 390', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }, async p => {
@@ -29,25 +29,31 @@ async page => {
     run('first screen and rows', { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, async p => {
       const n = await p.evaluate(() => { const r = document.querySelector('.room').innerText.split(/\s+/).filter(x => /\w/.test(x)); return r.length - document.getElementById('months').innerText.split(/\s+/).filter(Boolean).length; }); ok('first screen is about 60 words', n <= 64, n);
       ok('the first screen keeps the twist', !/2023|4 of 67/.test(await p.evaluate(() => document.querySelector('main').innerText)));
-      await p.click('#acts button'); await p.locator('.row').nth(2).click(); await done(p); const r = await p.textContent('#result'); ok('a row runs live', /^About 10[34] of 111/.test(r) && await p.inputValue('[name=maker]') === 'Smith & Nephew', r.slice(0, 80)); }),
+      await p.click('#acts button'); ok('the 3 and the 4 are explained before a click', await p.isVisible('text=Foam is 3 here, not 4'));
+      for (let i = 0; i < 3; i++) { const row = p.locator('.row').nth(i), n = await row.locator('b').textContent(); await row.click(); await done(p); const h = await p.textContent('#result h3'); ok(`row ${i + 1} loads its own number`, h.includes(`first text of ${n} reports`), `${n} / ${h}`); } }),
+    ...[[1366, 650], [1536, 730], [390, 664], [1200, 630]].map(([w, h]) => run(`one screen ${w}x${h}`, { viewport: { width: w, height: h } }, async p => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+      const low = await p.evaluate(() => Math.max(...['#head', '#acts', '#board', '#stand'].map(s => document.querySelector(s).getBoundingClientRect().bottom))); ok(`headline, scene and buttons fit ${w}x${h}`, low <= h, low);
+      ok(`every report sits on its card ${w}x${h}`, await p.evaluate(() => { const c = document.getElementById('cal').getBoundingClientRect(); return [...document.querySelectorAll('.slip')].every(e => { const b = e.getBoundingClientRect(); return b.top > c.top + 8 && b.left >= c.left && b.right <= c.right; }); })); })),
     run('motion', { viewport: { width: 1440, height: 900 } }, async p => {
-      await p.click('#acts button:nth-child(1)'); await p.waitForTimeout(300); await p.click('#pause'); const a = await p.textContent('#year') + await p.textContent('#day'); await p.waitForTimeout(500);
-      ok('pause freezes the bell and the airflow', await p.evaluate(() => document.getAnimations().filter(a => a.animationName && /ring|air/.test(a.animationName) && a.playState === 'running').length) === 0); ok('pause holds the clock', a === await p.textContent('#year') + await p.textContent('#day')); await p.click('#pause');
+      await p.click('#acts button:nth-child(1)'); await p.click('#pause'); const shown = () => p.evaluate(() => [...document.querySelectorAll('.slip')].map(e => getComputedStyle(e).opacity).join()), s0 = await shown(); const a = await p.textContent('#year') + await p.textContent('#day'); await p.waitForTimeout(500);
+      ok('pause stops everything', await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length) === 0); ok('pause stops reports still dropping in', s0 === await shown() && /0/.test(s0.split(',').at(-1)), s0.slice(-20)); ok('pause holds the clock', a === await p.textContent('#year') + await p.textContent('#day')); await p.click('#pause');
       await p.waitForFunction(() => document.getElementById('head').textContent.startsWith('Of your 67'), null, { timeout: 9000 }); ok('the clock and the text agree', await p.textContent('#year') === '2023' && !await p.$('.room input'));
       await p.waitForTimeout(3500); ok('all motion ends by itself', await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length) === 0);
       await p.click('.note'); await p.click('#acts button'); ok('a new step closes the open card', !await p.isVisible('#card')); await p.keyboard.press('Tab'); ok('Tab is free after that', !await p.evaluate(() => document.getElementById('card').contains(document.activeElement)));
       await p.click('#acts button:nth-child(2)'); ok('start over closes the comparison', !await p.isVisible('#normal') && !await p.isVisible('#card')); ok('start over', (await head(p)).startsWith('67 FDA')); }),
     run('live check', { viewport: { width: 1440, height: 900 } }, async p => {
-      let r = await ask(p, 'Respironics', 'foam'); ok('foam is about 4 of 67 live', r.startsWith('About 4 of 67'), r.slice(0, 90));
-      r = await ask(p, 'Datascope Corp. - Fairfield', 'counterfeit', '2021-04-25'); ok('Datascope answers', r.startsWith('About '), r.slice(0, 90));
+      let r = await ask(p, 'Respironics', 'foam'); ok('foam is 3 of 67 live', r.startsWith('“foam” is in the first text of 3 of 67'), r.slice(0, 90));
+      r = await ask(p, 'Datascope Corp. - Fairfield', 'counterfeit'); ok('Datascope: 19 of 315', r.includes('first text of 19 of 315'), r.slice(0, 90)); ok('every excerpt keeps its negation', await p.evaluate(() => { const q = [...document.querySelectorAll('.quote')]; return q.length > 1 && q.every(e => e.textContent.indexOf('does not indicate') < e.textContent.indexOf('counterfeit') && e.textContent.includes('does not indicate')); }));
       ok('results link only to FDA data', await p.evaluate(() => [...document.querySelectorAll('#result a')].every(a => a.href.startsWith('https://api.fda.gov/'))));
       await p.fill('[name=word]', 'fan'); ok('old answer clears on a new input', await p.textContent('#result') === '');
       r = await ask(p, 'Respironics', 'arm'); ok('arm does not show harm', !/harm|alarm/.test(await p.evaluate(() => [...document.querySelectorAll('#result mark')].map(m => { const a = m.previousSibling?.textContent.slice(-1) || '', b = m.nextSibling?.textContent[0] || ''; return a + m.textContent + b; }).join('|'))), r.slice(0, 90));
+      const long = 'WE DID NOT FIND ' + 'ANY SIGN IN THE RETURNED PART, '.repeat(16) + 'OF A CRACK IN IT AFTER ' + 'MORE TESTS AND '.repeat(20) + 'CHECKS. OK.'; await p.route('**/api.fda.gov/**', x => x.fulfill({ json: { meta: { results: { total: 1 } }, results: [{ mdr_report_key: '1', mdr_text: [{ mdr_text_key: '5', text_type_code: 'D', text: long }] }] } }));
+      r = await ask(p, 'Test', 'crack'); ok('a long sentence keeps its start and its word', r.includes('“We did not find') && r.includes('of a crack in it') && !r.includes('checks.'), r.slice(0, 200)); await p.click('text=Show the whole sentence'); ok('and opens in full', (await p.textContent('.quote')).includes('and checks.”')); await p.unroute('**/api.fda.gov/**');
       let hold; await p.route('**/api.fda.gov/**', async x => { await new Promise(res => { hold = res; setTimeout(res, 2500); }); await x.continue().catch(() => {}); });
       await p.fill('[name=word]', 'foam'); await p.click('#form button'); await p.waitForTimeout(300); await p.fill('[name=word]', 'motor'); await p.waitForTimeout(3500);
       ok('a late answer is ignored', await p.textContent('#result') === '' && await p.isEnabled('#form button'), (await p.textContent('#result')).slice(0, 80)); await p.unroute('**/api.fda.gov/**');
-      for (const [m, w, d] of [['ab"c', 'foam'], ['<b>x', 'foam'], ['ResMed', 'two words'], ['   ', 'foam'], ['ResMed', 'foam', '2012-06-30'], ['ResMed', 'foam', '2026-11-15']]) ok(`refused: ${m} ${w} ${d || ''}`, await ask(p, m, w, d) === 'blocked');
-      r = await ask(p, 'Dräger', 'zzzq', '2021-04-25'); ok('no match says so', r.startsWith('No reports'), r.slice(0, 90));
+      for (const [m, w] of [['ab"c', 'foam'], ['<b>x', 'foam'], ['ResMed', 'two words'], ['   ', 'foam']]) ok(`refused: ${m} ${w}`, await ask(p, m, w) === 'blocked');
+      r = await ask(p, 'Dräger', 'zzzq'); ok('no match says so', r.startsWith('No reports'), r.slice(0, 90));
       await p.route('**/api.fda.gov/**', x => x.abort()); r = await ask(p, 'ResMed', 'foam'); ok('offline says so', r.startsWith("Couldn't reach"), r); }),
     ...[1440, 1024, 970, 768, 390, 320].map(w => run(`layout ${w}`, { viewport: { width: w, height: 800 }, reducedMotion: 'reduce' }, async p => {
       await p.click('#acts button'); const bad = await p.evaluate(() => { const box = e => e.getBoundingClientRect(), t = box(document.getElementById('tray')), c = box(document.getElementById('cal')), hit = (a, b) => a.right > b.left && b.right > a.left && a.bottom > b.top && b.bottom > a.top;

@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-22T14:08:55+00:00",
+ "fetched_at": "2026-12-22T14:35:33+00:00",
  "url": "https://api.fda.gov/device/recall.json?search=res_event_number:88058+res_event_number:88071&limit=100",
  "results": [
   {

@@ -38,7 +38,7 @@ def search(name, maker, word, dates, full):
         rows = [{k: v for k, v in r.items() if not k.startswith("manufacturer_contact")} for r in rows]
     else:
         said = lambda t: bool(re.search(rf"\b{word}\b", t["text"], re.I))
-        rows = [{**{k: r.get(k, "") for k in SLIM}, "blocks": [[int(t["mdr_text_key"]), said(t)] for t in r["mdr_text"]]} for r in rows]
+        rows = [{**{k: r.get(k, "") for k in SLIM}, "blocks": [[int(t["mdr_text_key"]), t["text_type_code"][0], said(t)] for t in r["mdr_text"]]} for r in rows]
     save(name, {"url": url(0), "sha256": [hashlib.sha256(p).hexdigest() for p in raw],
                 "last_updated": json.loads(first)["meta"]["last_updated"], "total": total, "results": rows})
 
@@ -51,7 +51,7 @@ def count(q):
     return json.loads(get(EVENT + "?" + urllib.parse.urlencode({"search": q, "limit": 1})))["meta"]["results"]["total"]
 
 def numbers_after(start, end):
-    """About where the FDA's text numbers stood on a day: see lineFrom in check.js."""
+    """About where the FDA's text numbers stood on a day. The lowest tenth is skipped, so one odd record can't move it."""
     q = urllib.parse.urlencode({"search": f"date_received:[{start} TO {end}]", "sort": "date_received:asc", "limit": 100})
     firsts = sorted(min(int(t["mdr_text_key"]) for t in r["mdr_text"]) for r in json.loads(get(f"{EVENT}?{q}"))["results"] if r.get("mdr_text"))
     return firsts[len(firsts) // 10]
@@ -65,6 +65,6 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     recall()
     save("older", {"total": count('device.manufacturer_d_name:"respironics" AND mdr_text.text:foam AND date_received:[19900101 TO 20191231]')})
-    save("text_numbers", {"announcement": numbers_after("20210426", "20210502"), "archive": numbers_after("20230111", "20230117")})
+    save("text_numbers", {"announcement": numbers_after("20210426", "20210502")})
     for name, args in SEARCHES.items():
         search(name, *args)

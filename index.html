@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Was the early warning really early?</title>
-<meta name="description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see how many said it at the time.">
+<meta name="description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see which ones said it first.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://axion-early-demo.vercel.app/">
+<meta property="og:title" content="Was the early warning really early?">
+<meta property="og:description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see which ones said it first.">
+<meta property="og:image" content="https://axion-early-demo.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="67 FDA reports stacked by month, beside an alarm clock and a breathing machine cut away to show its foam.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23e4532f'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23fff'/%3E%3Cpath d='M16 11v6l4 2' fill='none' stroke='%2317324d' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/zilla-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -29,7 +38,6 @@
     <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardhead" hidden></div>
   </div>
 
-  <div class="table">
   <svg id="stand" viewBox="0 0 1000 224" role="img" aria-label="An alarm clock and a breathing machine on a nightstand. The machine is cut away to show an air filter at the inlet and sound foam inside.">
     <g id="clock">
       <path class="ink" d="M94 200l-15 17M206 200l15 17"/>
@@ -55,29 +63,25 @@
     </g>
   </svg>
   <div class="drawer"><p id="drawer">143 older foam reports aren't shown.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
-  </div>
-</section>
-
-<section class="normal" id="normal" hidden>
-  <h2>Is 4 of 67 normal?</h2>
-  <p>How many already said the word in the FDA's January 2023 file. Press a row to run it live.</p>
-  <div id="compare"></div>
-  <p class="small">Same window, same files. Smith &amp; Nephew's are mostly wound care, so compare loosely.</p>
 </section>
 
 <section class="try">
-  <h2>Try your own alarm</h2>
+  <h2>How much was added later?</h2>
+  <p>Pick a maker and a word. Each matching report is sorted by where the word is: in its first text, or only in text a follow-up added.</p>
+  <div id="normal" hidden>
+    <div id="compare"></div>
+    <p class="small">Press a row to run it live. Foam is 3 here, not 4, because one air filter line came in a follow-up in April 2020. Smith &amp; Nephew's are mostly wound care, so compare loosely.</p>
+  </div>
   <form id="form">
     <label>Device maker <input name="maker" value="Respironics" required maxlength="40" pattern="[A-Za-zÀ-ž0-9][A-Za-zÀ-ž0-9 .&amp;'’\-]+" title="Letters, numbers, spaces, and . &amp; ' -" list="makers" autocomplete="off" spellcheck="false"></label><datalist id="makers"></datalist>
     <label>One word <input name="word" value="battery" required maxlength="24" pattern="[A-Za-z]{3,}" title="One word, at least 3 letters" autocomplete="off" spellcheck="false"></label>
-    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="2016-01-01" max="2026-06-30" required></label>
     <button>Ask the FDA</button>
   </form>
-  <p class="small">Dates from January 2016 to June 2026. Results are estimates, because the FDA adds text in batches.</p>
+  <p class="small">Covers reports received January 1, 2020 to April 25, 2021, like the 67. It sorts today's text. It can't show what a report said back then.</p>
   <div id="result" aria-live="polite"></div>
 </section>
 </main>
-<footer class="small">Real public records from <a href="https://open.fda.gov/apis/device/event/">openFDA</a>, saved December 22, 2026, and the <a href="https://web.archive.org/web/2023*/https://www.accessdata.fda.gov/MAUDE/ftparea/foitext2020.zip">Internet Archive</a>. The drawing is a sketch. A report doesn't prove a device caused harm. Not affiliated with Axion, Philips or the FDA. <a href="https://www.fda.gov/medical-devices/respiratory-devices/recalled-philips-ventilators-bipap-machines-and-cpap-machines">About the recall</a>.</footer>
+<footer class="small">Built by <a href="https://abdallah-safi.vercel.app">Abdallah Safi</a>. <a href="https://github.com/PohTeyToe/axion-early-demo">Code</a>. Real public records from <a href="https://open.fda.gov/apis/device/event/">openFDA</a>, saved December 22, 2026, and the <a href="https://web.archive.org/web/2023*/https://www.accessdata.fda.gov/MAUDE/ftparea/foitext2020.zip">Internet Archive</a>. The drawing is a sketch. A report doesn't prove a device caused harm. Not affiliated with Axion, Philips or the FDA. <a href="https://www.fda.gov/medical-devices/respiratory-devices/recalled-philips-ventilators-bipap-machines-and-cpap-machines">About the recall</a>.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

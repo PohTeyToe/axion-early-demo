@@ -1,5 +1,5 @@
 import data from "./data.js";
-import { ask, findWord, LIMIT, makers, windowStart } from "./check.js";
+import { ask, findWord, LIMIT, makers } from "./check.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -18,7 +18,7 @@ const FILTER = "Here, “foam” means the air filter";
 
 let step = "ask", now = TODAY, paused = false, run = 0, opener;
 
-const slips = new Map(reports.map(r => [r, el("div", { className: "slip off", onclick: () => step === "four" && openCard(r, $("traybtn")) })]));
+const slips = new Map(reports.map((r, i) => [r, el("div", { className: "slip", style: `--i:${i}`, onclick: () => step === "four" && openCard(r, $("traybtn")) })]));
 $("slips").append(...slips.values());
 const months = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 7));
 const monthName = m => show(m, { month: "short" }) + " ’" + m.slice(2, 4);
@@ -27,15 +27,16 @@ $("months").append(...months.map((m, i) => el("span", { textContent: i % 3 || i 
 function place() {
   $("traylabel").textContent = step === "four" ? `No “foam” in 2023: ${rest.length}` : "Set aside"; $("normal").hidden = step === "ask" || step === "wind"; $("traybtn").hidden = step !== "four";
   const small = phone.matches, board = $("board"), W = board.clientWidth, spot = new Map();
-  board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four");
+  board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask" || step === "wind");
   $("cal").style.height = "";
   let w = small ? 16 : 30, h = small ? 13 : 24;
-  if (step === "proof") { [w, h] = [11, 9]; board.style.height = `${small ? 430 : 404}px`; drawChart(spot, W, small ? 416 : 390); }
+  if (step === "proof") { [w, h] = [11, 9]; if (small) board.style.height = "430px"; else board.style.height = ""; drawChart(spot, W, board.clientHeight - 14); }
   else {
     $("chart").replaceChildren();
-    if (small) { const cal = step === "four" ? $("notes").offsetHeight + 54 : 222; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 12 + 148 + 14}px`; }
-    else board.style.height = step === "four" ? `${Math.max(404, $("notes").offsetHeight + 74)}px` : "";
+    if (small) { const four = step === "four", cal = four ? $("notes").offsetHeight + 54 : 200; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 14 + (four ? 160 : 0)}px`; }
+    else board.style.height = step === "four" ? `${$("notes").offsetHeight + 74}px` : "";
     const cal = $("cal"), tray = $("tray"), pitch = (cal.clientWidth - 24) / 16, tw = small ? 17 : 24, per = Math.floor((tray.clientWidth - 22) / (tw + 4)), height = {};
+    if (step !== "four") { w = Math.min(w, pitch - 3); if (!small) h = Math.min(h, (cal.clientHeight - 46) / 9 - 4); }   // nine reports in the tallest month
     [...$("months").children].forEach((s, i) => s.style.left = `${12 + pitch * (i + .5)}px`);
     const top = small ? 60 : $("traylabel").offsetTop + $("traylabel").offsetHeight + 12, room = tray.clientHeight - top - (small ? 8 : $("traybtn").offsetHeight + 24), row = Math.min(h + 6, (room - h) / Math.max(1, Math.ceil(rest.length / per) - 1));
     for (const r of reports) {
@@ -56,7 +57,7 @@ function place() {
   $("hour").style.transform = `rotate(${now * 5}deg)`; $("minute").style.transform = `rotate(${now * 60}deg)`;
 }
 
-// Every block of text sits at the day its report arrived and the number the FDA gave it.
+// Every piece of text sits at the day its report arrived and the number the FDA gave it.
 function drawChart(spot, W, H) {
   const small = phone.matches, left = 14, right = W - 16, bottom = H - 34, low = 170e6, high = 345e6, start = toDay("2020-01-01"), end = toDay("2021-05-01");
   const x = r => left + (toDay(r.received) - start) / (end - start) * (right - left), y = n => bottom - (n - low) / (high - low) * (bottom - 62), line = y(data.line);
@@ -65,7 +66,7 @@ function drawChart(spot, W, H) {
   const tick = months.map((m, i) => i % (small ? 5 : 3) || i > 14 ? "" : `<text x="${left + (toDay(m + "-01") - start) / (end - start) * (right - left)}" y="${H - 12}">${monthName(m)}</text>`).join("");
   const names = leads.map((r, i) => { const px = x(r), py = y(r.first); return `<text class="strong" style="fill:#bd3a1a" x="${px + (i ? 6 : -4)}" y="${py + (i ? 25 : -13)}" text-anchor="${i ? "start" : "end"}">Lead ${i + 1}</text>`; }).join("")
     + four.filter(r => r.foam !== r.first).map(r => `<text x="${x(r) + 10}" y="${y(r.foam) + 5}">Air filter</text>`).join("");
-  $("chart").innerHTML = `<svg role="img" aria-label="Chart of the FDA's text numbers. In 63 reports the foam text is numbered above the April 26, 2021 line. In four, including both leads, it is below."><text class="strong" x="${left}" y="28">Higher number: entered the public file later</text>
+  $("chart").innerHTML = `<svg role="img" aria-label="Chart of when text entered the FDA's public file. In 63 reports the foam text came in well after Philips announced the risk on April 26, 2021. In four, including both leads, it is among reports from before."><text class="strong" x="${left}" y="28">Higher: entered the FDA's public file later</text>
     <text x="${left}" y="${y(338.5e6) - 12}">Foam text in the other 63</text>${tick}<path class="axis" d="M${left} ${bottom + 8}H${right}"/><path class="rule" d="M${left} ${line}H${right}"/><text class="strong" x="${left}" y="${line - 9}">About April 26, 2021: Philips announces</text>${late}${names}
     <text x="${right}" y="${bottom - 4}" text-anchor="end">Each report's first text</text></svg>`;
 }
@@ -113,11 +114,13 @@ async function decide(raise) {
 
 function proof() {
   step = "proof"; light("foam");
-  $("drawer").textContent = "Each square is a block of text, placed by the day its report arrived.";
+  $("drawer").textContent = "Each square is a piece of text, placed by the day its report arrived.";
   say("Two 2020 service reports describe damaged foam.", [
-    "Axion also says to read “field data”, and service is where both were noticed. Their text numbers sit among reports from September and November 2020, months before the announcement.",
-    el("p", { textContent: `The earliest copy we can check is from ${nice(data.archive)}, and text can change under the same number. In the FDA's 2020 file, ${count(data.changed.changed)} of ${count(data.changed.blocks_2023)} blocks later did.` }),
-    el("p", {}, el("b", { textContent: "Save each report the day it appears." }), " Then you can test an alert on what was really there.")],
+    `Axion also says to read “field data”. These came from there: a service center found damaged foam in two machines. The FDA received the reports in September and November 2020, and the foam line is in each one's first text.`,
+    el("p", {}, `The oldest copy we can check is from ${nice(data.archive)}, so we can't be sure they said it in 2020. `, el("b", { textContent: "Save each report the day it appears, and you can." })),
+    el("details", {}, el("summary", { textContent: "Evidence" }),
+      el("p", { textContent: "The FDA numbers text as it enters the public file. Both foam lines are numbered among reports from those two months. The later notes sit far higher on the chart." }),
+      el("p", { textContent: `Text can still change under its number. In the FDA's 2020 file, ${count(data.changed.changed)} of ${count(data.changed.blocks_2023)} entries did after January 2023. None gained the word “foam”.` }))],
     ["Try another maker", () => { document.querySelector(".try").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" }); $("form").maker.focus({ preventScroll: true }); }], ["Start over", restart, "alt"]);
   place(); focusHead();
 }
@@ -155,8 +158,8 @@ function closeCard() {
 
 const opening = { head: $("head").textContent, text: $("text").textContent, label: $("callabel").textContent, drawer: $("drawer").textContent };
 const choices = [["Raise the alarm", () => decide(true)], ["Keep watching", () => decide(false), "alt"]];
-const plain = rest.find(r => r.group === "batch" && /service center/i.test(r.then));       // start with a routine service report
-$("traybtn").onclick = e => openCard(plain, e.currentTarget);
+const routine = rest.find(r => r.group === "batch" && /service center/i.test(r.then));       // start with a routine service report
+$("traybtn").onclick = e => openCard(routine, e.currentTarget);
 $("pause").onclick = () => setPaused(!paused);
 addEventListener("resize", place);
 addEventListener("keydown", e => {
@@ -166,13 +169,23 @@ addEventListener("keydown", e => {
   e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
 });
 say(opening.head, opening.text, ...choices); place(); document.fonts.ready.then(place);
-[...slips.values()].forEach((s, i) => still.matches ? s.classList.remove("off") : setTimeout(() => s.classList.remove("off"), 200 + i * 25));
 
-for (const [maker, word, key] of [["Respironics", "foam", "respironics_foam"], ["Respironics", "battery", "respironics_battery"], ["Smith & Nephew", "foam", "smith_nephew_foam"]]) {
-  const c = data.compare[key], fill = el("i"); fill.style.clipPath = `inset(0 ${100 - 100 * c.then / c.total}% 0 0)`;
-  $("compare").append(el("button", { type: "button", className: "row", onclick: () => {
-    const f = $("form"); f.maker.value = maker; f.word.value = word; f.date.value = data.cutoff; f.requestSubmit(); f.scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
-  } }, el("u", { textContent: `${maker}, “${word}”` }), el("span", { className: "bar" }, fill, el("b", { textContent: `${count(c.then)} of ${count(c.total)}` }))));
+// One bar for every answer: first text, later text, can't tell.
+const PLACES = [["first", "In the first text"], ["later", "Only in later text"], ["unsure", "Can't tell"]];
+const bar = (c, label) => el("span", { className: "bar" }, ...PLACES.map(([k]) => el("i", { className: k, style: `flex:${c[k]}` })), ...(label ? [el("b", { textContent: label })] : []));
+const legend = c => el("ul", { className: "legend" }, ...PLACES.map(([k, name]) => el("li", { className: k, textContent: c ? `${name}: ${count(c[k])}` : name })));
+$("compare").append(legend());
+for (const { maker, word, ...c } of data.compare) $("compare").append(el("button", { type: "button", className: "row", onclick: () => {
+  form.maker.value = maker; form.word.value = word; form.requestSubmit(); form.scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+} }, el("u", { textContent: `${maker}, “${word}”` }), bar(c, `${count(c.first)} of ${count(c.total)}`)));
+
+// The sentence from its start through the word. The rest of a long one is behind a button, never the part in front.
+function quote(r, word) {
+  const text = calm(r.text), end = r.at + word.length, stop = text.length <= 320 ? text.length : text.indexOf(" ", Math.max(280, end + 60));
+  const tail = el("span", { textContent: stop < 0 ? text.slice(end) : text.slice(end, stop) }), p = el("p", { className: "quote" }, "“" + text.slice(0, r.at), el("mark", { textContent: text.slice(r.at, end) }), tail);
+  if (stop > 0 && stop < text.length) { const more = el("button", { type: "button", className: "plain", textContent: "Show the whole sentence", onclick: () => { tail.textContent = text.slice(end) + "”"; more.remove(); } }); tail.append("… "); p.append(more, " "); }
+  else tail.append("”");
+  p.append(" ", record(r.key)); return p;
 }
 
 const form = $("form"), out = $("result"), btn = form.querySelector("button"); let typing, asked = 0, stop;
@@ -183,18 +196,20 @@ form.maker.oninput = () => {
 };
 form.onsubmit = async e => {
   e.preventDefault();
-  const maker = form.maker.value.trim(), word = form.word.value.trim(), date = form.date.value, id = ++asked;
+  const maker = form.maker.value.trim(), word = form.word.value.trim(), id = ++asked;
   stop?.abort(); stop = new AbortController(); btn.disabled = true; out.textContent = "Asking the FDA…";
   try {
-    const { total, reports } = await ask(maker, word, date, stop.signal);
+    const { total, reports } = await ask(maker, word, stop.signal);
     if (id !== asked) return;
-    const had = reports.filter(r => r.there), span = `received ${nice(windowStart(date))} to ${nice(date)}`;
-    if (!reports.length) return out.replaceChildren(el("p", { textContent: `No reports for “${maker}” mention “${word}”, ${span}. Try a shorter maker name.` }));
-    const bit = r => el("p", {}, `…${r.text.slice(Math.max(0, r.at - 90), r.at).toLowerCase()}`, el("mark", { textContent: r.text.slice(r.at, r.at + word.length).toLowerCase() }), `${r.text.slice(r.at + word.length, r.at + word.length + 100).toLowerCase()}… `, record(r.key));
-    out.replaceChildren(el("h3", { textContent: `About ${count(had.length)} of ${count(reports.length)} already said “${word}” on ${nice(date)}.` }),
-      el("p", { textContent: `Reports ${span}.${total > LIMIT ? ` The FDA has ${count(total)}. This checked the first ${LIMIT}.` : ""}${had.length < reports.length ? " In the rest, the word seems to have come later." : ""}` }),
-      el("div", { className: "mini", ariaHidden: "true" }, ...reports.map(r => el("i", { className: r.there ? "there" : "" }))),
-      ...(had.length ? [el("p", { textContent: "Now read them. A match isn't a warning yet." }), ...had.slice(0, 3).map(bit)] : []));
+    if (!reports.length) return out.replaceChildren(el("p", { textContent: `No reports for “${maker}” mention “${word}” in this window. Try a shorter maker name.` }));
+    const at = k => reports.filter(r => r.place === k), c = Object.fromEntries(PLACES.map(([k]) => [k, at(k).length]));
+    const quotes = PLACES.slice(0, 2).flatMap(([k, name]) => {               // two different sentences from each
+      const some = [...new Map(at(k).map(r => [r.text.toLowerCase().replace(/[^a-z0-9]+/g, " "), r])).values()].slice(0, 2);
+      return some.length ? [el("h4", { textContent: name }), ...some.map(r => quote(r, word))] : [];
+    });
+    out.replaceChildren(el("h3", { textContent: `“${word}” is in the first text of ${count(c.first)} of ${count(reports.length)} reports.` }), bar(c), legend(c),
+      ...(total > LIMIT ? [el("p", { textContent: `The FDA has ${count(total)}. This read the first ${count(LIMIT)} it received.` })] : []),
+      ...(c.unsure ? [el("p", { className: "small", textContent: "Can't tell: a follow-up is recorded, but its text can't be told apart from the first." })] : []), ...quotes);
   } catch (err) {
     if (id !== asked) return;
     out.textContent = err.name === "TimeoutError" ? "The FDA's service took too long. Try again." : err instanceof TypeError ? "Couldn't reach the FDA's service. Check your connection and try again." : err.message;

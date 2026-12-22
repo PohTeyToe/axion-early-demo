@@ -1,5 +1,5 @@
 """Turn evidence/ into data.js and check every number the page shows."""
-import json, pathlib, re
+import collections, json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 load = lambda n: json.loads((ROOT / "evidence" / f"{n}.json").read_text(encoding="utf-8"))
@@ -84,11 +84,27 @@ for k in groups["lead"]:
     assert foam[k] == first[k]
     assert all((first[o] < first[k]) == (r["date_received"] < by_key[k]["date_received"]) for o, r in by_key.items() if r["date_received"] != by_key[k]["date_received"]), k
 
-def compare(name):
-    keys = {r["mdr_report_key"] for r in load(name)["results"]}
-    words = archive["words"][name]
-    assert load(name)["total"] == len(keys) and set(words["in_file"]) == keys
-    return {"total": len(keys), "then": len(words["said_it"])}
+# Where in each report is the word? The same rule as sortReport in check.js. The tests hold the two together.
+def place(blocks, followups):
+    if not followups:
+        return "first"
+    blocks = sorted(blocks)
+    n = next((i for i in range(1, len(blocks)) if blocks[i][0] - blocks[i - 1][0] > 10), len(blocks))
+    first, later = blocks[:n], blocks[n:]
+    if not later or later[0][0] - first[-1][0] <= 100_000 or first[0][0] >= 10**9 or not any(kind == "D" for _, kind, _ in first):
+        return "unsure"
+    return "first" if any(said for *_, said in first) else "later"
+
+def compare(maker, word, name):
+    saved, words = load(name), archive["words"][name]
+    assert saved["total"] == len(saved["results"]) and set(words["in_file"]) == {r["mdr_report_key"] for r in saved["results"]}
+    n = collections.Counter()
+    for r in saved["results"]:
+        blocks = r.get("blocks") or [[int(t["mdr_text_key"]), t["text_type_code"][0], bool(FOAM.search(t["text"]))] for t in r["mdr_text"]]
+        spot = place(blocks, bool(r["suppl_dates_fda_received"]))
+        assert spot != "first" or r["mdr_report_key"] in words["said_it"], r["mdr_report_key"]  # a word in a first text must be in the 2023 file too
+        n[spot] += 1
+    return {"maker": maker, "word": word, "total": saved["total"], **{k: n[k] for k in ("first", "later", "unsure")}}
 
 quotes = {**reading["filter"], **reading["leads"]}
 event = lambda k: next(b["text"] for b in then[k] if b["type"] == "D")
@@ -100,7 +116,7 @@ data = {
                  "group": group(r), "followups": followups(r), "first": first[k], "foam": foam[k],
                  "then": quotes.get(k) or clip(event(k), 300), "added": clip(added(k), 220) if group(r) == "other" else None,
                  "note": reading["notes"].get(k)} for k, r in by_key.items()],
-    "compare": {n: compare(n) for n in ("respironics_foam", "respironics_battery", "smith_nephew_foam")},
+    "compare": [compare("Respironics", "foam", "respironics_foam"), compare("Respironics", "battery", "respironics_battery"), compare("Smith & Nephew", "foam", "smith_nephew_foam")],
 }
 (ROOT / "data.js").write_text("export default " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
 print("reports", len(rows), "| recorded follow-up after April 25, 2021:", sum(bool(first_after(r)) for r in rows))
@@ -108,5 +124,7 @@ print("mention foam in the January 2023 file:", len(FOUR), sorted(FOUR), "| text
 print("today:", {g: len(k) for g, k in groups.items()})
 print("2020 file, January 2023 against", archive["changed"]["compared_with"], archive["changed"])
 print("Respironics foam reports before 2020:", data["older"])
-for n, c in data["compare"].items():
-    print(n, c["then"], "of", c["total"], "said the word in the 2023 file")
+for name, words in archive["words"].items():
+    print(name, len(words["said_it"]), "of", len(words["in_file"]), "said the word in the 2023 file")
+for c in data["compare"]:
+    print(*c.values(), "(maker, word, total, in the first text, only in later text, can't tell)")

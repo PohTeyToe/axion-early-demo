@@ -1,5 +1,7 @@
 # Was the early warning really early?
 
+Live: https://axion-early-demo.vercel.app
+
 [Axion argues](https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system) that device makers should treat the FDA's public reports as an early warning system. This page tests one case, and then lets you test your own.
 
 Today, 67 Respironics reports received from January 2020 to April 25, 2021 mention foam. Philips announced a foam risk the next day. How many of the 67 said so at the time?
@@ -30,14 +32,27 @@ Report 11344896 has a note saying foam was "previously reported", but its event 
 
 The window starts in January 2020 by choice. 143 older Respironics reports that mention foam aren't covered.
 
-## The live check
+## The live check: how much was added later?
 
-It asks the FDA for reports matching your maker and word, then estimates how many already said the word on your date:
+Pick a maker and a word. The page asks the FDA for matching reports received from January 1, 2020 to April 25, 2021, the same window as the 67. It sorts each one by a fact inside it:
 
-- A report's first text counts from the day the FDA received it.
-- Text added later counts if a follow-up had arrived by your date and the text is numbered below about where the numbers stood then.
+- **In the first text.** The word is in the text of the first submission.
+- **Only in later text.** The word is only in text a follow-up added.
+- **Can't tell.** A follow-up is recorded, but its text can't be told apart from the first.
 
-For January 10, 2023, the rule agrees with the archived files on all 1,547 reports in the table. Elsewhere it is an estimate. Dates run from January 2016 to June 2026, because the numbering is different before and after. It looks back 15 months, reads up to 500 reports and stores nothing.
+| January 2020 to April 25, 2021 | Reports | First text | Later only | Can't tell |
+|-|-|-|-|-|
+| Respironics, "foam" | 67 | 3 | 64 | 0 |
+| Respironics, "battery" | 1,369 | 1,247 | 105 | 17 |
+| Smith & Nephew, "foam" | 111 | 96 | 7 | 8 |
+
+How it tells them apart: text sent together gets neighbouring numbers, and in this window a follow-up's text is numbered far higher. The first text must hold the event description, and the next number must be more than 100,000 above it. Anything else goes under "Can't tell".
+
+We checked the order two ways. All 1,346 reports that the rule puts under "first text" in the table already had the word in the January 2023 file. And in a one-off sample of 3,195 clear reports from this window, not kept here, none had a first number well below those of other reports received that day.
+
+The window is fixed because the order isn't reliable everywhere. Many reports from before 2010 are numbered out of order, and the 11-digit numbers used since August 2026 don't run in order inside a report.
+
+It reads today's text, so it can't show what a report said on a past day. In the 67, "foam" is in 3 first texts, not 4. The fourth, report 9672716, got its air filter line in a follow-up received in April 2020. The live check reads up to 1,500 reports and stores nothing.
 
 ## Real and drawn
 
@@ -52,7 +67,7 @@ Not affiliated with Axion, Philips or the FDA. A report doesn't prove a device c
 
     python -m http.server 6100         # then open http://localhost:6100
     python scripts/build.py            # recheck every number and rewrite data.js
-    npm test                           # the rule against the archive, the counts, the wording
+    npm test                           # the rule, the counts, the wording
     python scripts/fetch.py            # pull the FDA records again (counts may change)
     python scripts/archive.py FOLDER   # reread the archived files and recount the changes (763 MB)
 
