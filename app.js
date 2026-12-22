@@ -99,7 +99,7 @@ function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pa
 async function decide(raise) {
   step = "wind"; $("clock").classList.toggle("ring", raise);
   $("drawer").textContent = `Turning back to ${nice(data.archive)}, the oldest copy of these FDA files we found.`;
-  say(raise ? "You rang the bell. Now check it." : "You waited. Now check that.", "The FDA's site shows today's wording. What did these reports say before?"); place(); focusHead();
+  say(raise ? "You raised the alarm. Now check it." : "You waited. Now check that.", "The FDA's site shows today's wording. What did these reports say before?"); place(); focusHead();
   if (!await turn(THEN, 3200)) return;
   $("pause").hidden = true; setPaused(false); step = "four";
   $("drawer").textContent = `${nice(data.archive)}: the FDA's own files, kept by the Internet Archive.`;
@@ -107,7 +107,7 @@ async function decide(raise) {
   $("notes").replaceChildren(...four.map(r => el("button", { type: "button", className: `note ${r.group}`, onclick: e => openCard(r, e.currentTarget) },
     el("b", { textContent: r.group === "lead" ? "Damaged foam" : FILTER }), ...marked(calm(r.then)), el("small", { textContent: `Received ${nice(r.received)}` }))));
   const others = ` In the other ${rest.length} the word came later. ${data.batch} now say they were closed complaints, “reassessed as reportable foam degradation complaints”.`;
-  if (raise) say("Of your 67 reports, only 4 said “foam” in 2023.", `That's the FDA's own file from January 2023. Two of the 4 mean the air filter. Two name damaged foam.${others}`, ["When was that written?", proof]);
+  if (raise) say("Of your 67 reports, only 4 said “foam” in January 2023.", `That's in the FDA's own file. Two of the 4 mean the air filter. Two name damaged foam.${others}`, ["When was that written?", proof]);
   else say("You waited. Two of the 67 named damaged foam.", `In the FDA's January 2023 file only 4 said “foam”, and two of those mean the air filter.${others}`, ["When was that written?", proof]);
   place(); focusHead();
 }
