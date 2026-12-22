@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-22T13:27:05+00:00",
+ "fetched_at": "2026-12-22T14:09:10+00:00",
  "url": "https://api.fda.gov/device/event.json?search=device.manufacturer_d_name%3A%22respironics%22+AND+mdr_text.text%3Abattery+AND+date_received%3A%5B20200101+TO+20210425%5D&limit=100&skip=0",
  "sha256": [
   "7b8d1e4f74faf787d614a2aa26f939338cc27142d232da0425e4f597fef9d2e2",

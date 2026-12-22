@@ -7,7 +7,6 @@ import concurrent.futures as cf, datetime, hashlib, json, pathlib, re, time, url
 OUT = pathlib.Path(__file__).resolve().parent.parent / "evidence"
 EVENT = "https://api.fda.gov/device/event.json"
 BEFORE = "20200101 TO 20210425"  # up to the day before Philips first told the public about the foam
-LINE = 247210261  # lowest text number found among reports received on the day of the announcement
 SEARCHES = {"respironics_foam": ("respironics", "foam", BEFORE, True),
             "smith_nephew_foam": ("smith & nephew", "foam", BEFORE, False),
             "respironics_battery": ("respironics", "battery", BEFORE, False)}
@@ -49,25 +48,13 @@ def save(name, body):
     print(name, body.get("total", ""))
 
 def count(q):
-    try:
-        return json.loads(get(EVENT + "?" + urllib.parse.urlencode({"search": q, "limit": 1})))["meta"]["results"]["total"]
-    except urllib.error.HTTPError as e:
-        if e.code == 404:  # the FDA's "no matches"
-            return 0
-        raise
+    return json.loads(get(EVENT + "?" + urllib.parse.urlencode({"search": q, "limit": 1})))["meta"]["results"]["total"]
 
-def number_order():
-    """The FDA numbers each block of report text. Does a low number ever turn up on a report received later?"""
-    tests = []
-    for name, top, day in (("lead 10541636", 207175659, "20200916"), ("lead 10788432", 214752604, "20201104"), ("announcement", LINE - 1, "20210425")):
-        span = f"mdr_text.mdr_text_key:[173878555 TO {top}]"  # from the first numbers seen in January 2020
-        tests.append({"name": name, "top": top, "day": day, "reports": count(span),
-                      "received_after_that_day": count(f"{span} AND date_received:[{int(day) + 1} TO 20991231]"),
-                      "received_over_a_day_after": count(f"{span} AND date_received:[{int(day) + 2} TO 20991231]")})
-    # Where the numbers stood when the archived files were built: skip the lowest tenth, as check.js does.
-    q = urllib.parse.urlencode({"search": "date_received:[20230111 TO 20230117]", "sort": "date_received:asc", "limit": 100})
+def numbers_after(start, end):
+    """About where the FDA's text numbers stood on a day: see lineFrom in check.js."""
+    q = urllib.parse.urlencode({"search": f"date_received:[{start} TO {end}]", "sort": "date_received:asc", "limit": 100})
     firsts = sorted(min(int(t["mdr_text_key"]) for t in r["mdr_text"]) for r in json.loads(get(f"{EVENT}?{q}"))["results"] if r.get("mdr_text"))
-    save("number_order", {"line": LINE, "line_archive": firsts[len(firsts) // 10], "tests": tests})
+    return firsts[len(firsts) // 10]
 
 def recall():
     url = "https://api.fda.gov/device/recall.json?search=res_event_number:88058+res_event_number:88071&limit=100"
@@ -78,6 +65,6 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     recall()
     save("older", {"total": count('device.manufacturer_d_name:"respironics" AND mdr_text.text:foam AND date_received:[19900101 TO 20191231]')})
-    number_order()
+    save("text_numbers", {"announcement": numbers_after("20210426", "20210502"), "archive": numbers_after("20230111", "20230117")})
     for name, args in SEARCHES.items():
         search(name, *args)

@@ -8,11 +8,17 @@ Today, 67 Respironics reports received from January 2020 to April 25, 2021 menti
 
 **1. The FDA's own file from January 10, 2023.** The FDA overwrites its yearly text files. The Internet Archive kept the 2020 and 2021 files, captured on January 13, 2023. All 67 reports are in them. Four mention foam: two name damaged foam, and in two "foam" means the air filter. All 70 blocks of text those files hold for the 67 read the same today.
 
-**2. The FDA's numbering.** Each block of text has a number, and numbers rise as text is added. Of 4.1 million reports with text numbered below the level reached on April 26, 2021, none was received after that day. The same four foam lines are below that level. The other 63 are above it.
+**2. The FDA's numbering.** Each block of text has a number that rises as text enters the public file. Both damaged-foam lines sit in date order among reports received in September and November 2020. The other 63 foam notes are numbered far above the level of about April 26, 2021.
 
 **3. The later notes.** 55 of the 63 now say they are part of "a batch submission of previously closed complaints that were reassessed as reportable foam degradation complaints".
 
-**The limit:** we found no copy of the files from before the announcement. The numbering is strong evidence that the two damaged-foam lines were there in September and November 2020. It is not a copy from those days.
+## What it doesn't prove
+
+- The earliest copy we can check is from January 10, 2023, well after the announcement. We found none from before it.
+- A number shows about when text entered the public file, not when it was written. The FDA loads text in batches, and follow-ups received in March 2022 are numbered with reports from November 2023.
+- Text can change under the same number. Of the 3,041,923 blocks in the January 2023 copy of the 2020 file, 644 read differently in the FDA's copy from August 26, 2025. None of those gained the word "foam". One example is report 9541069, block 173542411. That says nothing about changes before 2023.
+
+So the page says two 2020 reports describe damaged foam. It doesn't say the words were there in 2020.
 
 | In the January 2023 file | Said the word |
 |-|-|
@@ -26,7 +32,12 @@ The window starts in January 2020 by choice. 143 older Respironics reports that 
 
 ## The live check
 
-It asks the FDA for reports matching your maker and word, then counts those whose text was numbered by your date. Set to the date of the archived files, the rule agrees with them on all 1,547 reports in the table. It looks back 15 months, reads up to 500 reports and stores nothing.
+It asks the FDA for reports matching your maker and word, then estimates how many already said the word on your date:
+
+- A report's first text counts from the day the FDA received it.
+- Text added later counts if a follow-up had arrived by your date and the text is numbered below about where the numbers stood then.
+
+For January 10, 2023, the rule agrees with the archived files on all 1,547 reports in the table. Elsewhere it is an estimate. Dates run from January 2016 to June 2026, because the numbering is different before and after. It looks back 15 months, reads up to 500 reports and stores nothing.
 
 ## Real and drawn
 
@@ -43,7 +54,7 @@ Not affiliated with Axion, Philips or the FDA. A report doesn't prove a device c
     python scripts/build.py            # recheck every number and rewrite data.js
     npm test                           # the rule against the archive, the counts, the wording
     python scripts/fetch.py            # pull the FDA records again (counts may change)
-    python scripts/archive.py FOLDER   # reread the archived files (421 MB)
+    python scripts/archive.py FOLDER   # reread the archived files and recount the changes (763 MB)
 
 `tests/page.flow.js` holds the browser checks. Its first lines say how to run it.
 

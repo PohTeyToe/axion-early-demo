@@ -13,17 +13,17 @@
 <main>
 <section class="room" aria-labelledby="head">
   <div class="say">
-    <p class="clip"><a href="https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system"><b>Axion</b> on FDA reports: “a free and powerful early warning system for product design”</a></p>
+    <p class="clip"><a href="https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system"><b>Axion</b> on FDA reports: “a free and powerful early warning system”</a></p>
     <div aria-live="polite">
       <h1 id="head" tabindex="-1">67 FDA reports mention foam. Raise the alarm?</h1>
-      <p id="text">Axion suggests naming a “Market Signal Miner”. Today that's you. These Respironics reports reached the FDA from January 2020 to April 25, 2021, the day before Philips announced a foam risk in its breathing machines.</p>
+      <p id="text">You're the “Market Signal Miner” Axion suggests. Philips announced a foam risk in Respironics machines on April 26, 2021. These arrived first.</p>
     </div>
     <div class="acts" id="acts"></div>
   </div>
 
   <div class="board" id="board">
-    <div class="sheet cal" id="cal"><b id="callabel">Received by the FDA</b><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
-    <div class="sheet tray" id="tray"><b id="traylabel">No “foam” in 2023</b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
+    <div class="sheet cal" id="cal"><b id="callabel">Received</b><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
+    <div class="sheet tray" id="tray"><b id="traylabel">Set aside</b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
     <div id="chart"></div>
     <div id="slips" aria-hidden="true"></div>
     <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardhead" hidden></div>
@@ -54,13 +54,13 @@
       <text class="tag" x="530" y="60">Sound foam (recalled)</text><path class="ink thin" d="M590 68v38"/>
     </g>
   </svg>
-  <div class="drawer"><p id="drawer">The window starts in January 2020 by choice. 143 older Respironics reports that mention foam aren't shown.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
+  <div class="drawer"><p id="drawer">143 older foam reports aren't shown.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
   </div>
 </section>
 
-<section class="normal">
+<section class="normal" id="normal" hidden>
   <h2>Is 4 of 67 normal?</h2>
-  <p>How many already said the word in the FDA's January 2023 file:</p>
+  <p>How many already said the word in the FDA's January 2023 file. Press a row to run it live.</p>
   <div id="compare"></div>
   <p class="small">Same window, same files. Smith &amp; Nephew's are mostly wound care, so compare loosely.</p>
 </section>
@@ -70,10 +70,10 @@
   <form id="form">
     <label>Device maker <input name="maker" value="Respironics" required maxlength="40" pattern="[A-Za-zÀ-ž0-9][A-Za-zÀ-ž0-9 .&amp;'’\-]+" title="Letters, numbers, spaces, and . &amp; ' -" list="makers" autocomplete="off" spellcheck="false"></label><datalist id="makers"></datalist>
     <label>One word <input name="word" value="battery" required maxlength="24" pattern="[A-Za-z]{3,}" title="One word, at least 3 letters" autocomplete="off" spellcheck="false"></label>
-    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="1996-01-01" required></label>
+    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="2016-01-01" max="2026-06-30" required></label>
     <button>Ask the FDA</button>
   </form>
-  <p class="small">This counts only text the FDA had numbered by your date. Checked against the January 2023 file, the rule was right on all 1,547 matches above.</p>
+  <p class="small">Dates from January 2016 to June 2026. Results are estimates, because the FDA adds text in batches.</p>
   <div id="result" aria-live="polite"></div>
 </section>
 </main>

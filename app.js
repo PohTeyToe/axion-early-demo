@@ -1,5 +1,5 @@
 import data from "./data.js";
-import { ask, findWord, LIMIT, makers, plainName, windowStart } from "./check.js";
+import { ask, findWord, LIMIT, makers, windowStart } from "./check.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -8,8 +8,7 @@ const DAY = 864e5, toDay = s => Math.round(Date.parse(s) / DAY), toIso = n => ne
 const show = (s, o) => new Date(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const nice = s => show(s, { month: "long", day: "numeric", year: "numeric" }), count = n => n.toLocaleString("en-US");
 const calm = s => s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu)\b/g, c => c.toUpperCase());
-const records = key => [el("a", { href: `https://api.fda.gov/device/event.json?search=mdr_report_key:${key}`, textContent: "FDA data" }),
-  el("a", { href: `https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfmaude/detail.cfm?mdrfoi__id=${key}`, textContent: "FDA page" })];
+const record = key => el("a", { href: `https://api.fda.gov/device/event.json?search=mdr_report_key:${key}`, textContent: "FDA data" });
 
 const TODAY = toDay(data.fetched), THEN = toDay(data.archive), { reports } = data;
 const rank = r => (r.group === "lead" ? 0 : 2) + (r.key === "9672716" ? 1 : 0);   // damaged foam first, the report of a death last
@@ -26,7 +25,7 @@ const monthName = m => show(m, { month: "short" }) + " ’" + m.slice(2, 4);
 $("months").append(...months.map((m, i) => el("span", { textContent: i % 3 || i === 15 ? "" : monthName(m) })));
 
 function place() {
-  $("traylabel").textContent = step === "four" ? `No “foam” in 2023: ${rest.length}` : "No “foam” in 2023"; $("traybtn").hidden = step !== "four";
+  $("traylabel").textContent = step === "four" ? `No “foam” in 2023: ${rest.length}` : "Set aside"; $("normal").hidden = step === "ask" || step === "wind"; $("traybtn").hidden = step !== "four";
   const small = phone.matches, board = $("board"), W = board.clientWidth, spot = new Map();
   board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four");
   $("cal").style.height = "";
@@ -66,12 +65,13 @@ function drawChart(spot, W, H) {
   const tick = months.map((m, i) => i % (small ? 5 : 3) || i > 14 ? "" : `<text x="${left + (toDay(m + "-01") - start) / (end - start) * (right - left)}" y="${H - 12}">${monthName(m)}</text>`).join("");
   const names = leads.map((r, i) => { const px = x(r), py = y(r.first); return `<text class="strong" style="fill:#bd3a1a" x="${px + (i ? 6 : -4)}" y="${py + (i ? 25 : -13)}" text-anchor="${i ? "start" : "end"}">Lead ${i + 1}</text>`; }).join("")
     + four.filter(r => r.foam !== r.first).map(r => `<text x="${x(r) + 10}" y="${y(r.foam) + 5}">Air filter</text>`).join("");
-  $("chart").innerHTML = `<svg role="img" aria-label="Chart of the FDA's text numbers. In 63 reports the foam text is numbered above the April 26, 2021 line. In four, including both leads, it is below."><text class="strong" x="${left}" y="28">FDA's text numbers: higher means added later</text>
-    <text x="${left}" y="${y(338.5e6) - 12}">Foam text in the other 63</text>${tick}<path class="axis" d="M${left} ${bottom + 8}H${right}"/><path class="rule" d="M${left} ${line}H${right}"/><text class="strong" x="${left}" y="${line - 9}">April 26, 2021: Philips announces</text>${late}${names}
+  $("chart").innerHTML = `<svg role="img" aria-label="Chart of the FDA's text numbers. In 63 reports the foam text is numbered above the April 26, 2021 line. In four, including both leads, it is below."><text class="strong" x="${left}" y="28">Higher number: entered the public file later</text>
+    <text x="${left}" y="${y(338.5e6) - 12}">Foam text in the other 63</text>${tick}<path class="axis" d="M${left} ${bottom + 8}H${right}"/><path class="rule" d="M${left} ${line}H${right}"/><text class="strong" x="${left}" y="${line - 9}">About April 26, 2021: Philips announces</text>${late}${names}
     <text x="${right}" y="${bottom - 4}" text-anchor="end">Each report's first text</text></svg>`;
 }
 
 function say(head, text, ...buttons) {
+  $("card").hidden = true;            // a new step never leaves an old card open
   $("head").textContent = head; $("text").replaceChildren(...[text].flat());
   $("acts").replaceChildren(...buttons.map(([label, fn, cls = ""]) => el("button", { type: "button", textContent: label, onclick: fn, className: cls })));
 }
@@ -93,7 +93,7 @@ function turn(to, ms) {
     });
   });
 }
-function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pause"; }
+function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pause"; document.body.classList.toggle("paused", on); }
 
 async function decide(raise) {
   step = "wind"; $("clock").classList.toggle("ring", raise);
@@ -113,9 +113,10 @@ async function decide(raise) {
 
 function proof() {
   step = "proof"; light("foam");
-  $("drawer").textContent = `Checked on ${(data.checked / 1e6).toFixed(1)} million reports: none with text numbered below the line arrived after April 26, 2021.`;
-  say("Two reports named damaged foam months early.", [
-    "Both were found in service, the “field data” Axion also says to read. The FDA numbers text as it adds it, and theirs sits with reports from September and November 2020, months before the announcement. That's strong evidence, not a copy from those days.",
+  $("drawer").textContent = "Each square is a block of text, placed by the day its report arrived.";
+  say("Two 2020 service reports describe damaged foam.", [
+    "Axion also says to read “field data”, and service is where both were noticed. Their text numbers sit among reports from September and November 2020, months before the announcement.",
+    el("p", { textContent: `The earliest copy we can check is from ${nice(data.archive)}, and text can change under the same number. In the FDA's 2020 file, ${count(data.changed.changed)} of ${count(data.changed.blocks_2023)} blocks later did.` }),
     el("p", {}, el("b", { textContent: "Save each report the day it appears." }), " Then you can test an alert on what was really there.")],
     ["Try another maker", () => { document.querySelector(".try").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" }); $("form").maker.focus({ preventScroll: true }); }], ["Start over", restart, "alt"]);
   place(); focusHead();
@@ -143,7 +144,7 @@ function openCard(r, from) {
     ...(r.group === "filter" ? [el("h3", { textContent: FILTER + "." })] : []),
     el("div", { className: "two" }, el("div", {}, el("h3", { textContent: "In the January 2023 file" }), el("blockquote", {}, ...marked(calm(r.then)))), el("div", {}, el("h3", { textContent: "On the FDA's site today" }), el("p", {}, ...today))),
     ...(r.note ? [el("p", { textContent: r.note })] : []),
-    el("div", { className: "acts" }, el("button", { type: "button", textContent: "Close", onclick: closeCard }), next, ...records(r.key)));
+    el("div", { className: "acts" }, el("button", { type: "button", textContent: "Close", onclick: closeCard }), next, record(r.key)));
   $("card").hidden = false; $("card").scrollTop = 0; $("card").querySelector("button").focus({ preventScroll: true });
   if (phone.matches) $("card").scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
 }
@@ -167,12 +168,14 @@ addEventListener("keydown", e => {
 say(opening.head, opening.text, ...choices); place(); document.fonts.ready.then(place);
 [...slips.values()].forEach((s, i) => still.matches ? s.classList.remove("off") : setTimeout(() => s.classList.remove("off"), 200 + i * 25));
 
-for (const [name, key] of [["Respironics, “foam”", "respironics_foam"], ["Respironics, “battery”", "respironics_battery"], ["Smith & Nephew, “foam”", "smith_nephew_foam"]]) {
+for (const [maker, word, key] of [["Respironics", "foam", "respironics_foam"], ["Respironics", "battery", "respironics_battery"], ["Smith & Nephew", "foam", "smith_nephew_foam"]]) {
   const c = data.compare[key], fill = el("i"); fill.style.clipPath = `inset(0 ${100 - 100 * c.then / c.total}% 0 0)`;
-  $("compare").append(el("div", { className: "row" }, el("span", { textContent: name }), el("div", { className: "bar" }, fill, el("b", { textContent: `${count(c.then)} of ${count(c.total)}` }))));
+  $("compare").append(el("button", { type: "button", className: "row", onclick: () => {
+    const f = $("form"); f.maker.value = maker; f.word.value = word; f.date.value = data.cutoff; f.requestSubmit(); f.scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+  } }, el("u", { textContent: `${maker}, “${word}”` }), el("span", { className: "bar" }, fill, el("b", { textContent: `${count(c.then)} of ${count(c.total)}` }))));
 }
 
-const form = $("form"), out = $("result"), btn = form.querySelector("button"); let typing, asked = 0, stop; form.date.max = new Date().toISOString().slice(0, 10);
+const form = $("form"), out = $("result"), btn = form.querySelector("button"); let typing, asked = 0, stop;
 form.oninput = () => { asked++; stop?.abort(); btn.disabled = false; out.replaceChildren(); };   // an old answer never sits under new input
 form.maker.oninput = () => {
   clearTimeout(typing); const p = form.maker.value.trim().split(/\s/)[0];
@@ -180,16 +183,16 @@ form.maker.oninput = () => {
 };
 form.onsubmit = async e => {
   e.preventDefault();
-  const maker = plainName(form.maker.value), word = form.word.value.trim(), date = form.date.value, id = ++asked;
+  const maker = form.maker.value.trim(), word = form.word.value.trim(), date = form.date.value, id = ++asked;
   stop?.abort(); stop = new AbortController(); btn.disabled = true; out.textContent = "Asking the FDA…";
   try {
     const { total, reports } = await ask(maker, word, date, stop.signal);
     if (id !== asked) return;
     const had = reports.filter(r => r.there), span = `received ${nice(windowStart(date))} to ${nice(date)}`;
     if (!reports.length) return out.replaceChildren(el("p", { textContent: `No reports for “${maker}” mention “${word}”, ${span}. Try a shorter maker name.` }));
-    const bit = r => el("p", {}, `…${r.text.slice(Math.max(0, r.at - 90), r.at).toLowerCase()}`, el("mark", { textContent: r.text.slice(r.at, r.at + word.length).toLowerCase() }), `${r.text.slice(r.at + word.length, r.at + word.length + 100).toLowerCase()}… `, ...records(r.key).flatMap(a => [a, " "]));
-    out.replaceChildren(el("h3", { textContent: `${count(had.length)} of ${count(reports.length)} already said “${word}” on ${nice(date)}.` }),
-      el("p", { textContent: `Reports ${span}.${total > LIMIT ? ` The FDA has ${count(total)}. This checked the first ${LIMIT}.` : ""}${had.length < reports.length ? " In the rest, the word was added later." : ""}` }),
+    const bit = r => el("p", {}, `…${r.text.slice(Math.max(0, r.at - 90), r.at).toLowerCase()}`, el("mark", { textContent: r.text.slice(r.at, r.at + word.length).toLowerCase() }), `${r.text.slice(r.at + word.length, r.at + word.length + 100).toLowerCase()}… `, record(r.key));
+    out.replaceChildren(el("h3", { textContent: `About ${count(had.length)} of ${count(reports.length)} already said “${word}” on ${nice(date)}.` }),
+      el("p", { textContent: `Reports ${span}.${total > LIMIT ? ` The FDA has ${count(total)}. This checked the first ${LIMIT}.` : ""}${had.length < reports.length ? " In the rest, the word seems to have come later." : ""}` }),
       el("div", { className: "mini", ariaHidden: "true" }, ...reports.map(r => el("i", { className: r.there ? "there" : "" }))),
       ...(had.length ? [el("p", { textContent: "Now read them. A match isn't a warning yet." }), ...had.slice(0, 3).map(bit)] : []));
   } catch (err) {

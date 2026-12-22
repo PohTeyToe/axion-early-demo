@@ -44,7 +44,7 @@ def clip(text, size):
     text = " ".join(text.split())
     return text if len(text) <= size else text[:size].rsplit(" ", 1)[0].rstrip(",.;") + "…"
 
-main, reading, article, archive, order = (load(n) for n in ("respironics_foam", "reading", "article", "archive_2023", "number_order"))
+main, reading, article, archive, numbers = (load(n) for n in ("respironics_foam", "reading", "article", "archive_2023", "text_numbers"))
 rows = sorted(main["results"], key=lambda r: (r["date_received"], r["mdr_report_key"]))
 by_key = {r["mdr_report_key"]: r for r in rows}
 groups = {g: [k for k, r in by_key.items() if group(r) == g] for g in ("batch", "lead", "other", "filter")}
@@ -74,12 +74,15 @@ same = [" ".join(b["text"].split()) == " ".join(next(t["text"] for t in by_key[k
 assert all(same)
 assert all({t["mdr_text_key"] for t in by_key[k]["mdr_text"]} == {b["key"] for b in then[k]} for k in groups["filter"])  # nothing added to these two
 
-# The FDA numbers text in order: only the same four have a foam line numbered below the announcement.
-assert all(t["received_over_a_day_after"] == 0 for t in order["tests"])
+# The four foam lines, and no others, are numbered below about April 26, 2021.
+LINE = numbers["announcement"]
 first = {k: min(int(t["mdr_text_key"]) for t in r["mdr_text"]) for k, r in by_key.items()}
 foam = {k: min(int(t["mdr_text_key"]) for t in r["mdr_text"] if FOAM.search(t["text"])) for k, r in by_key.items()}
-assert {k for k in foam if foam[k] < order["line"]} == FOUR and max(first.values()) < order["line"]
-assert all(foam[k] == first[k] for k in groups["lead"])
+assert {k for k in foam if foam[k] < LINE} == FOUR and max(first.values()) < LINE
+# Both leads' foam lines sit in date order among the other reports' first texts.
+for k in groups["lead"]:
+    assert foam[k] == first[k]
+    assert all((first[o] < first[k]) == (r["date_received"] < by_key[k]["date_received"]) for o, r in by_key.items() if r["date_received"] != by_key[k]["date_received"]), k
 
 def compare(name):
     keys = {r["mdr_report_key"] for r in load(name)["results"]}
@@ -91,8 +94,8 @@ quotes = {**reading["filter"], **reading["leads"]}
 event = lambda k: next(b["text"] for b in then[k] if b["type"] == "D")
 added = lambda k: reading["shortened"].get(k, foam_lines(by_key[k])[0]) + ("…" if k in reading["shortened"] else "")
 data = {
-    "fetched": main["fetched_at"][:10], "cutoff": CUTOFF, "archive": archive["sources"][0]["built"], "line": order["line"],
-    "checked": order["tests"][-1]["reports"], "older": load("older")["total"], "batch": len(groups["batch"]),
+    "fetched": main["fetched_at"][:10], "cutoff": CUTOFF, "archive": archive["sources"][0]["built"], "line": LINE,
+    "changed": {k: archive["changed"][k] for k in ("blocks_2023", "changed", "gained_foam")}, "older": load("older")["total"], "batch": len(groups["batch"]),
     "reports": [{"key": k, "received": day(r["date_received"]), "device": " ".join(r["device"][0]["brand_name"].title().replace(" ,", ",").split()),
                  "group": group(r), "followups": followups(r), "first": first[k], "foam": foam[k],
                  "then": quotes.get(k) or clip(event(k), 300), "added": clip(added(k), 220) if group(r) == "other" else None,
@@ -103,8 +106,7 @@ data = {
 print("reports", len(rows), "| recorded follow-up after April 25, 2021:", sum(bool(first_after(r)) for r in rows))
 print("mention foam in the January 2023 file:", len(FOUR), sorted(FOUR), "| text blocks unchanged since:", len(same))
 print("today:", {g: len(k) for g, k in groups.items()})
-for t in order["tests"]:
-    print("numbered up to", t["top"], "|", t["reports"], "reports | received later than", t["day"], "by over a day:", t["received_over_a_day_after"])
+print("2020 file, January 2023 against", archive["changed"]["compared_with"], archive["changed"])
 print("Respironics foam reports before 2020:", data["older"])
 for n, c in data["compare"].items():
     print(n, c["then"], "of", c["total"], "said the word in the 2023 file")
