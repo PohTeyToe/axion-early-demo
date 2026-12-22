@@ -1,8 +1,9 @@
 """Turn evidence/ into data.js and check every number the page shows."""
-import collections, json, pathlib, re
+import json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 load = lambda n: json.loads((ROOT / "evidence" / f"{n}.json").read_text(encoding="utf-8"))
+FOAM = re.compile(r"\bfoam\b", re.I)
 RECALL = "2021-06-14"
 CUTOFF = "2021-04-25"  # the day before Philips first told the public about the foam
 BATCH = "BATCH SUBMISSION OF PREVIOUSLY CLOSED COMPLAINTS THAT WERE REASSESSED AS REPORTABLE FOAM DEGRADATION COMPLAINTS"
@@ -37,56 +38,73 @@ def foam_lines(r):
         for s in re.split(r"(?<=[.;])\s*(?=[A-Z0-9])", text):
             if "FOAM" in s.upper() and "REASSESSED AS REPORTABLE" not in s and s.strip() not in out:
                 out.append(s.strip())
-    return out[:2]
+    return out
 
-main, reading, article = load("respironics_foam"), load("reading"), load("article")
+def clip(text, size):
+    text = " ".join(text.split())
+    return text if len(text) <= size else text[:size].rsplit(" ", 1)[0].rstrip(",.;") + "…"
+
+main, reading, article, archive, order = (load(n) for n in ("respironics_foam", "reading", "article", "archive_2023", "number_order"))
 rows = sorted(main["results"], key=lambda r: (r["date_received"], r["mdr_report_key"]))
 by_key = {r["mdr_report_key"]: r for r in rows}
 groups = {g: [k for k, r in by_key.items() if group(r) == g] for g in ("batch", "lead", "other", "filter")}
+FOUR = set(groups["lead"] + groups["filter"])
 
 assert len(rows) == len(by_key) == main["total"] == 67
-assert all("FOAM" in " ".join(texts(r)).upper() for r in rows)
+assert all(FOAM.search(" ".join(texts(r))) for r in rows)
 assert all(r["event_date_initiated"] == RECALL for r in load("recall")["results"])
 assert {g: len(k) for g, k in groups.items()} == {"batch": 55, "lead": 2, "other": 8, "filter": 2}
 assert set(groups["filter"]) == set(reading["filter"]) and set(groups["lead"]) == set(reading["leads"])
 assert all(any(p in q for q in article["quotes"]) for p in article["used_on_page"])
-for k, q in reading["filter"].items():
-    assert " ".join(texts(by_key[k])).upper().count("FOAM") == 1 and any(q in t for t in texts(by_key[k])), k
+for k, q in {**reading["filter"], **reading["leads"], **reading["shortened"]}.items():
+    assert any(q in t for t in texts(by_key[k])), k
+for k in groups["filter"]:  # "foam" appears once, in the line about the filter
+    assert len(FOAM.findall(" ".join(texts(by_key[k])))) == 1, k
 for k, q in reading["leads"].items():
     assert q in event_text(by_key[k]) and "SERVICE CENTER" in event_text(by_key[k]), k
-    assert any(q in t and "PREVIOUSLY REPORTED" in t for t in texts(by_key[k])), k
-odd = by_key["11344896"]  # says foam was "previously reported", but the event is a circuit board
-assert any("PREVIOUSLY REPORTED" in t and "FOAM" in t for t in texts(odd)) and "FOAM" not in event_text(odd) and "BOARD" in event_text(odd)
+assert "THE PATIENT EXPIRED" in event_text(by_key["9672716"])
 assert any("SENT IN ERROR" in t for t in texts(by_key["11453354"]))
 
-after_recall = [first_after(r, "2021-06-13") for r in rows]
-assert sum(map(bool, after_recall)) == sum(bool(first_after(r)) for r in rows) == 65  # same 65 by either date
-months = collections.Counter(d[:7] for d in after_recall if d)
-between = load("respironics_foam_between")
-burst = [r for r in between["results"] if r["date_received"] in ("20210525", "20210526")]
-burst_later = sum(bool(first_after(r, "2021-05-26")) for r in burst)
+# The FDA's file from January 10, 2023: every report is there, four mention foam, and no block it holds has changed since.
+then = archive["reports"]
+assert all(s["built"] == "2023-01-10" for s in archive["sources"])
+assert set(then) == set(by_key) and all(then.values())
+assert {k for k, blocks in then.items() if any(FOAM.search(b["text"]) for b in blocks)} == FOUR
+same = [" ".join(b["text"].split()) == " ".join(next(t["text"] for t in by_key[k]["mdr_text"] if t["mdr_text_key"] == b["key"]).split()) for k, blocks in then.items() for b in blocks]
+assert all(same)
+assert all({t["mdr_text_key"] for t in by_key[k]["mdr_text"]} == {b["key"] for b in then[k]} for k in groups["filter"])  # nothing added to these two
+
+# The FDA numbers text in order: only the same four have a foam line numbered below the announcement.
+assert all(t["received_over_a_day_after"] == 0 for t in order["tests"])
+first = {k: min(int(t["mdr_text_key"]) for t in r["mdr_text"]) for k, r in by_key.items()}
+foam = {k: min(int(t["mdr_text_key"]) for t in r["mdr_text"] if FOAM.search(t["text"])) for k, r in by_key.items()}
+assert {k for k in foam if foam[k] < order["line"]} == FOUR and max(first.values()) < order["line"]
+assert all(foam[k] == first[k] for k in groups["lead"])
 
 def compare(name):
-    d = load(name)
-    assert d["total"] == len({r["mdr_report_key"] for r in d["results"]})
-    return {"total": d["total"], "last": sorted(f[-1] for r in d["results"] if (f := followups(r)))}
+    keys = {r["mdr_report_key"] for r in load(name)["results"]}
+    words = archive["words"][name]
+    assert load(name)["total"] == len(keys) and set(words["in_file"]) == keys
+    return {"total": len(keys), "then": len(words["said_it"])}
 
-for k, q in reading["shortened"].items():
-    assert any(q in t for t in texts(by_key[k])), k
-quotes = {**reading["filter"], **reading["leads"], **{k: q + "…" for k, q in reading["shortened"].items()}}
+quotes = {**reading["filter"], **reading["leads"]}
+event = lambda k: next(b["text"] for b in then[k] if b["type"] == "D")
+added = lambda k: reading["shortened"].get(k, foam_lines(by_key[k])[0]) + ("…" if k in reading["shortened"] else "")
 data = {
-    "lastUpdated": main["last_updated"], "fetched": main["fetched_at"][:10], "recall": RECALL, "cutoff": CUTOFF,
-    "burst": len(burst), "burstLater": burst_later,
-    "reports": [{"key": k, "received": day(r["date_received"]), "device": r["device"][0]["brand_name"].title(),
-                 "group": group(r), "followups": followups(r),
-                 "lines": [quotes[k]] if k in quotes else foam_lines(r), "note": reading["notes"].get(k)} for k, r in by_key.items()],
-    "compare": {n: compare(n) for n in ("respironics_foam", "smith_nephew_foam", "respironics_battery")},
+    "fetched": main["fetched_at"][:10], "cutoff": CUTOFF, "archive": archive["sources"][0]["built"], "line": order["line"],
+    "checked": order["tests"][-1]["reports"], "older": load("older")["total"], "batch": len(groups["batch"]),
+    "reports": [{"key": k, "received": day(r["date_received"]), "device": " ".join(r["device"][0]["brand_name"].title().replace(" ,", ",").split()),
+                 "group": group(r), "followups": followups(r), "first": first[k], "foam": foam[k],
+                 "then": quotes.get(k) or clip(event(k), 300), "added": clip(added(k), 220) if group(r) == "other" else None,
+                 "note": reading["notes"].get(k)} for k, r in by_key.items()],
+    "compare": {n: compare(n) for n in ("respironics_foam", "respironics_battery", "smith_nephew_foam")},
 }
 (ROOT / "data.js").write_text("export default " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
-print("reports", len(rows), "| follow-up after the recall:", 65, "| first one by month", dict(sorted(months.items())))
-print("groups", {g: len(k) for g, k in groups.items()}, "| batch sentence in", len(groups["batch"]) + len(groups["lead"]))
-print("batch group without another foam line:", sum(not foam_lines(by_key[k]) for k in groups["batch"]))
-print("other:", groups["other"])
-print("May 25 and 26, 2021:", len(burst), "| of those with a later follow-up:", burst_later, "| April 26 to June 13:", between["total"])
+print("reports", len(rows), "| recorded follow-up after April 25, 2021:", sum(bool(first_after(r)) for r in rows))
+print("mention foam in the January 2023 file:", len(FOUR), sorted(FOUR), "| text blocks unchanged since:", len(same))
+print("today:", {g: len(k) for g, k in groups.items()})
+for t in order["tests"]:
+    print("numbered up to", t["top"], "|", t["reports"], "reports | received later than", t["day"], "by over a day:", t["received_over_a_day_after"])
+print("Respironics foam reports before 2020:", data["older"])
 for n, c in data["compare"].items():
-    print(n, sum(d > CUTOFF for d in c["last"]), "of", c["total"])
+    print(n, c["then"], "of", c["total"], "said the word in the 2023 file")

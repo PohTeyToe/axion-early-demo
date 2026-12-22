@@ -1,10 +1,3 @@
-// The one rule on this page: a report's text is only safe to use for a past date
-// if the FDA received no follow-up to it after that date.
-export const isLater = (followups, date) => followups.some(d => d > date);
-
-// The FDA writes follow-up dates as 03/29/2022;04/01/2022.
-export const followupDates = s => (s || "").split(";").filter(Boolean).map(d => `${d.slice(6)}-${d.slice(0, 2)}-${d.slice(3, 5)}`);
-
 const EVENT = "https://api.fda.gov/device/event.json";
 const FIELD = "device.manufacturer_d_name";
 export const LIMIT = 500;
@@ -23,25 +16,45 @@ export function query(maker, word, date) {
   return `${FIELD}:"${maker.replace(/["\\]/g, " ")}" AND mdr_text.text:"${word}" AND date_received:[${plain(windowStart(date))} TO ${plain(date)}]`;
 }
 
-export function read(record, word, date) {
-  const has = t => t.toLowerCase().includes(word.toLowerCase()), notes = record.mdr_text || [];
-  return { key: record.mdr_report_key, later: isLater(followupDates(record.suppl_dates_fda_received), date),
-    inEvent: notes.some(t => (t.text_type_code || "").startsWith("Description") && has(t.text)), text: notes.map(t => t.text).find(has) };
+// Whole words only: "arm" must not match "harm".
+export const findWord = (text, word) => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[^\p{L}\p{N}]/gu, "")}(?![\\p{L}\\p{N}])`, "iu").exec(text || "");
+
+// The FDA numbers each block of text as it adds it, so numbers rise with time.
+// The line for a date is where the numbers of reports received just after it begin.
+// The lowest tenth is skipped, so one odd record can't move the line.
+export function lineFrom(records) {
+  const firsts = records.map(r => Math.min(...(r.mdr_text || []).map(t => +t.mdr_text_key))).filter(Number.isFinite).sort((a, b) => a - b);
+  return firsts.length ? firsts[Math.floor(firsts.length / 10)] : Infinity;   // nothing received since: all text counts
 }
 
-async function page(params) {
-  const res = await fetch(`${EVENT}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(20000) });
+// The word was there by the date if it is in a block numbered below the line.
+export const thereBy = (blocks, line) => blocks.some(([number, said]) => said && number < line);
+
+export function read(record, word, line) {
+  const notes = (record.mdr_text || []).map(t => ({ number: +t.mdr_text_key, text: t.text, hit: findWord(t.text, word) })).sort((a, b) => a.number - b.number);
+  const first = notes.find(t => t.hit);
+  return { key: record.mdr_report_key, text: first?.text, at: first?.hit.index, said: !!first, there: thereBy(notes.map(t => [t.number, !!t.hit]), line) };
+}
+
+async function page(params, signal) {
+  const res = await fetch(`${EVENT}?${new URLSearchParams(params)}`, { signal: AbortSignal.any([AbortSignal.timeout(20000), ...(signal ? [signal] : [])]) });
   if (res.status === 404) return { meta: { results: { total: 0 } }, results: [] };   // the FDA's "no matches"
   if (!res.ok) throw new Error(res.status === 429 ? "The FDA is limiting requests right now. Try again in a minute." : "The FDA's service couldn't answer that. Try again, or change the maker or word.");
   return res.json();
 }
 
-export async function ask(maker, word, date) {
-  const search = query(maker, word, date), first = await page({ search, limit: 100 }), total = first.meta.results.total;
+export async function lineAfter(date, signal) {
+  const next = days => new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10).replaceAll("-", "");
+  return lineFrom((await page({ search: `date_received:[${next(1)} TO ${next(7)}]`, sort: "date_received:asc", limit: 100 }, signal)).results);
+}
+
+export async function ask(maker, word, date, signal) {
+  const search = query(maker, word, date);
+  const [first, line] = await Promise.all([page({ search, limit: 100 }, signal), lineAfter(date, signal)]), total = first.meta.results.total;
   const skips = [];
   for (let skip = 100; skip < Math.min(total, LIMIT); skip += 100) skips.push(skip);
-  const rest = await Promise.all(skips.map(skip => page({ search, limit: 100, skip })));
-  return { total, reports: [first, ...rest].flatMap(p => p.results).map(r => read(r, word, date)) };
+  const rest = await Promise.all(skips.map(skip => page({ search, limit: 100, skip }, signal)));
+  return { total, reports: [first, ...rest].flatMap(p => p.results).map(r => read(r, word, line)).filter(r => r.said) };
 }
 
 export async function makers(prefix) {

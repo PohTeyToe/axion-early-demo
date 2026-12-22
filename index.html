@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Was the early warning really early?</title>
-<meta name="description" content="67 FDA reports mention foam from before a breathing machine maker announced the risk. Raise the alarm, wind the clock back, and see what the record can prove.">
+<meta name="description" content="67 FDA reports mention foam. Raise the alarm, turn the clock back, and see how many said it at the time.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23e4532f'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23fff'/%3E%3Cpath d='M16 11v6l4 2' fill='none' stroke='%2317324d' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/zilla-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -16,18 +16,17 @@
     <p class="clip"><a href="https://www.axion.com/news/beyond-compliance-why-your-competitors-failures-are-your-most-valuable-early-warning-system"><b>Axion</b> on FDA reports: “a free and powerful early warning system for product design”</a></p>
     <div aria-live="polite">
       <h1 id="head" tabindex="-1">67 FDA reports mention foam. Raise the alarm?</h1>
-      <p id="text">Axion suggests naming a “Market Signal Miner”. Today that's you. These arrived before Philips announced a foam risk in breathing machines on April 26, 2021, and recalled them that June.</p>
+      <p id="text">Axion suggests naming a “Market Signal Miner”. Today that's you. These Respironics reports reached the FDA from January 2020 to April 25, 2021, the day before Philips announced a foam risk in its breathing machines.</p>
     </div>
     <div class="acts" id="acts"></div>
   </div>
 
   <div class="board" id="board">
-    <div class="sheet cal" id="cal"><b>Received by the FDA</b><div id="months" aria-hidden="true"></div></div>
-    <div class="sheet tray" id="tray"><b id="traylabel">Added to later</b></div>
-    <div id="burst" hidden></div>
-    <div id="labels"></div>
-    <div id="slips"></div>
-    <div class="card" id="card" role="dialog" aria-labelledby="cardhead" hidden></div>
+    <div class="sheet cal" id="cal"><b id="callabel">Received by the FDA</b><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
+    <div class="sheet tray" id="tray"><b id="traylabel">No “foam” in 2023</b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
+    <div id="chart"></div>
+    <div id="slips" aria-hidden="true"></div>
+    <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardhead" hidden></div>
   </div>
 
   <div class="table">
@@ -55,18 +54,15 @@
       <text class="tag" x="530" y="60">Sound foam (recalled)</text><path class="ink thin" d="M590 68v38"/>
     </g>
   </svg>
-  <div class="drawer"><div class="wind" id="wind" hidden>
-    <label for="date" id="out"></label>
-    <input type="range" id="date"><button id="pause" class="plain">Pause</button>
-  </div></div>
+  <div class="drawer"><p id="drawer">The window starts in January 2020 by choice. 143 older Respironics reports that mention foam aren't shown.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
   </div>
 </section>
 
 <section class="normal">
-  <h2>Is the tray always this full?</h2>
-  <div class="asof"><label for="asof" id="asoflabel"></label><input type="range" id="asof"></div>
+  <h2>Is 4 of 67 normal?</h2>
+  <p>How many already said the word in the FDA's January 2023 file:</p>
   <div id="compare"></div>
-  <p class="small">Reports received January 1, 2020 to April 25, 2021, same search for each. Smith &amp; Nephew's are mostly wound care, so compare loosely.</p>
+  <p class="small">Same window, same files. Smith &amp; Nephew's are mostly wound care, so compare loosely.</p>
 </section>
 
 <section class="try">
@@ -74,13 +70,14 @@
   <form id="form">
     <label>Device maker <input name="maker" value="Respironics" required maxlength="40" pattern="[A-Za-zÀ-ž0-9][A-Za-zÀ-ž0-9 .&amp;'’\-]+" title="Letters, numbers, spaces, and . &amp; ' -" list="makers" autocomplete="off" spellcheck="false"></label><datalist id="makers"></datalist>
     <label>One word <input name="word" value="battery" required maxlength="24" pattern="[A-Za-z]{3,}" title="One word, at least 3 letters" autocomplete="off" spellcheck="false"></label>
-    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="1993-01-01" required></label>
+    <label>Pretend today is <input name="date" type="date" value="2021-04-25" min="1996-01-01" required></label>
     <button>Ask the FDA</button>
   </form>
+  <p class="small">This counts only text the FDA had numbered by your date. Checked against the January 2023 file, the rule was right on all 1,547 matches above.</p>
   <div id="result" aria-live="polite"></div>
 </section>
 </main>
-<footer class="small">Real public records from <a href="https://open.fda.gov/apis/device/event/">openFDA</a>, saved December 22, 2026. The drawing is a sketch. A report doesn't prove a device caused harm. Not affiliated with Axion, Philips or the FDA. <a href="https://www.fda.gov/medical-devices/respiratory-devices/recalled-philips-ventilators-bipap-machines-and-cpap-machines">About the recall</a>.</footer>
+<footer class="small">Real public records from <a href="https://open.fda.gov/apis/device/event/">openFDA</a>, saved December 22, 2026, and the <a href="https://web.archive.org/web/2023*/https://www.accessdata.fda.gov/MAUDE/ftparea/foitext2020.zip">Internet Archive</a>. The drawing is a sketch. A report doesn't prove a device caused harm. Not affiliated with Axion, Philips or the FDA. <a href="https://www.fda.gov/medical-devices/respiratory-devices/recalled-philips-ventilators-bipap-machines-and-cpap-machines">About the recall</a>.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
