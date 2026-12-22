@@ -40,7 +40,7 @@ def search(name, maker, word, dates, full):
 
 def save(name, body):
     body = {"fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), **body}
-    (OUT / f"{name}.json").write_text(json.dumps(body, indent=1, ensure_ascii=False), encoding="utf-8")
+    (OUT / f"{name}.json").write_text(json.dumps(body, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
     print(name, body.get("total", ""))
 
 def recall():

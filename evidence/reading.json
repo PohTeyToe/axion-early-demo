@@ -4,8 +4,16 @@
   "9672716": "A PROPERLY INSTALLED, UNDAMAGED GRAY FOAM FILTER IS REQUIRED FOR PROPER OPERATION.",
   "11474719": "UNDER NORMAL USAGE, YOU SHOULD CLEAN THE GRAY FOAM FILTER AT LEAST ONCE EVERY TWO WEEKS"
  },
- "previously_reported": {
+ "leads": {
   "10541636": "THE DEVICE'S INLET FOAM WAS OBSERVED TO BE DEGREGATED.",
   "10788432": "THE INLET AIR PATH FOAM WAS OBSERVED TO BE DETERIORATED."
+ },
+ "notes": {
+  "11344896": "The event is a circuit board fault in a ventilator. The foam note is about a different kind of machine.",
+  "11453354": "One of its notes says a follow-up under this number “was sent in error”.",
+  "9672716": "This report covers a serious event. Foam comes up only in this line from the manual."
+ },
+ "shortened": {
+  "11344896": "THE MANUFACTURER PREVIOUSLY REPORTED THAT A CONTINUOUS POSITIVE AIRWAY PRESSURE (CPAP) DEVICE'S SOUND ABATEMENT FOAM ALLEGEDLY BECAME DEGRADED"
  }
 }

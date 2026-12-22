@@ -6,6 +6,7 @@ export const isLater = (followups, date) => followups.some(d => d > date);
 export const followupDates = s => (s || "").split(";").filter(Boolean).map(d => `${d.slice(6)}-${d.slice(0, 2)}-${d.slice(3, 5)}`);
 
 const EVENT = "https://api.fda.gov/device/event.json";
+const FIELD = "device.manufacturer_d_name";
 export const LIMIT = 500;
 
 export function windowStart(date) {            // first day of the month, 15 months earlier
@@ -14,27 +15,36 @@ export function windowStart(date) {            // first day of the month, 15 mon
   return d.toISOString().slice(0, 10);
 }
 
+// The FDA's search rejects accents: Dräger has to be sent as Drager.
+export const plainName = s => s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+export function query(maker, word, date) {
+  const plain = s => s.replaceAll("-", "");
+  return `${FIELD}:"${maker.replace(/["\\]/g, " ")}" AND mdr_text.text:"${word}" AND date_received:[${plain(windowStart(date))} TO ${plain(date)}]`;
+}
+
+export function read(record, word, date) {
+  const has = t => t.toLowerCase().includes(word.toLowerCase()), notes = record.mdr_text || [];
+  return { key: record.mdr_report_key, later: isLater(followupDates(record.suppl_dates_fda_received), date),
+    inEvent: notes.some(t => (t.text_type_code || "").startsWith("Description") && has(t.text)), text: notes.map(t => t.text).find(has) };
+}
+
 async function page(params) {
   const res = await fetch(`${EVENT}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(20000) });
   if (res.status === 404) return { meta: { results: { total: 0 } }, results: [] };   // the FDA's "no matches"
-  if (!res.ok) throw new Error(res.status === 429 ? "The FDA is limiting requests right now. Try again in a minute." : "The FDA's service didn't answer. Try again.");
+  if (!res.ok) throw new Error(res.status === 429 ? "The FDA is limiting requests right now. Try again in a minute." : "The FDA's service couldn't answer that. Try again, or change the maker or word.");
   return res.json();
 }
 
 export async function ask(maker, word, date) {
-  const plain = s => s.replaceAll("-", "");
-  const search = `device.manufacturer_d_name:"${maker}" AND mdr_text.text:"${word}" AND date_received:[${plain(windowStart(date))} TO ${plain(date)}]`;
-  const first = await page({ search, limit: 100 });
-  const total = first.meta.results.total;
+  const search = query(maker, word, date), first = await page({ search, limit: 100 }), total = first.meta.results.total;
   const skips = [];
   for (let skip = 100; skip < Math.min(total, LIMIT); skip += 100) skips.push(skip);
   const rest = await Promise.all(skips.map(skip => page({ search, limit: 100, skip })));
-  return { total, reports: [first, ...rest].flatMap(p => p.results).map(r => ({
-    key: r.mdr_report_key, texts: (r.mdr_text || []).map(t => t.text), later: isLater(followupDates(r.suppl_dates_fda_received), date) })) };
+  return { total, reports: [first, ...rest].flatMap(p => p.results).map(r => read(r, word, date)) };
 }
 
 export async function makers(prefix) {
-  const field = "device.manufacturer_d_name";
-  const out = await page({ search: `${field}:${prefix}*`, count: `${field}.exact`, limit: 8 });
+  const out = await page({ search: `${FIELD}:${prefix}*`, count: `${FIELD}.exact`, limit: 8 });
   return out.results.map(r => r.term).filter(Boolean);
 }

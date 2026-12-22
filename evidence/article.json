@@ -3,6 +3,16 @@
  "title": "Beyond Compliance: Why Your Competitor’s Failures Are Your Most Valuable Early Warning System",
  "published": "2026-01-12",
  "read": "2026-12-22",
- "quote": "We’ve realized that the most innovative MedTech companies treat external data - specifically Medical Device Reports (MDRs), competitive device data, and regulatory query trends - not as a compliance burden, but as a free and powerful early warning system for product design.",
- "used_on_page": "a free and powerful early warning system"
+ "quotes": [
+  "We’ve realized that the most innovative MedTech companies treat external data - specifically Medical Device Reports (MDRs), competitive device data, and regulatory query trends - not as a compliance burden, but as a free and powerful early warning system for product design.",
+  "Designate a specific quality or regulatory analyst to be the \"Market Signal Miner\"",
+  "Run a \"Failure Simulation\"",
+  "reading across QMS records, complaints and field data"
+ ],
+ "used_on_page": [
+  "a free and powerful early warning system for product design",
+  "Market Signal Miner",
+  "Failure Simulation",
+  "field data"
+ ]
 }
