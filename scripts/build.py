@@ -112,15 +112,15 @@ added = lambda k: reading["shortened"].get(k, foam_lines(by_key[k])[0]) + ("…"
 # The one report shown before and after: the 2023 file holds only its event, which still reads the same today.
 x = reading["example"]["key"]
 assert [b["text"] for b in then[x]] == [event(x)] and event(x) in texts(by_key[x]) and "PHYSICAL DAMAGE TO THE DEVICE'S LCD SCREEN" in event(x) and x in groups["batch"]
-assert any(t.startswith(reading["example"]["added"]) for t in texts(by_key[x])) and len(followups(by_key[x])) == 1
+assert any(t.startswith(reading["example"]["added"]) and t.endswith(reading["example"]["also"]) for t in texts(by_key[x])) and len(followups(by_key[x])) == 1
 assert not any(BATCH in b["text"] for blocks in then.values() for b in blocks)  # no report had this note in the 2023 file
-example = {"key": x, "received": day(by_key[x]["date_received"]), "followup": followups(by_key[x])[0], "then": event(x), "added": reading["example"]["added"]}
+example = {"key": x, "received": day(by_key[x]["date_received"]), "followup": followups(by_key[x])[0], "then": event(x), "added": reading["example"]["added"], "also": reading["example"]["also"]}
 data = {
     "fetched": main["fetched_at"][:10], "cutoff": CUTOFF, "archive": archive["sources"][0]["built"], "example": example,
     "changed": {k: archive["changed"][k] for k in ("blocks_2023", "changed", "gained_foam")}, "older": load("older")["total"], "batch": len(groups["batch"]),
     "reports": [{"key": k, "received": day(r["date_received"]), "device": " ".join(r["device"][0]["brand_name"].title().replace(" ,", ",").split()),
                  "group": group(r), "followups": followups(r),
-                 "then": quotes.get(k) or clip(event(k), 300), "added": clip(added(k), 220) if group(r) == "other" else None,
+                 "then": quotes.get(k) or clip(event(k), 300), "added": clip(added(k), 220) if group(r) == "other" else (foam_lines(r) or [None])[0] if group(r) == "batch" else None,
                  "note": reading["notes"].get(k)} for k, r in by_key.items()],
     "compare": [compare("Respironics", "foam", "respironics_foam"), compare("Respironics", "battery", "respironics_battery"), compare("Smith & Nephew", "foam", "smith_nephew_foam")],
 }

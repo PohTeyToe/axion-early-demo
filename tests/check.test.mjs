@@ -28,9 +28,13 @@ test("four of the 67 have foam text numbered before the announcement", () => {
   const line = saved("text_numbers").announcement; assert.equal(saved("respironics_foam").results.filter(r => blocks(r).some(([n, , said]) => said && n < line)).length, 4);
 });
 test("the before-and-after report: no foam in the 2023 file, the note in today's record", () => {
-  const { key, then, added } = data.example, today = saved("respironics_foam").results.find(r => r.mdr_report_key === key).mdr_text.map(t => t.text);
-  assert.deepEqual(archive.reports[key].map(b => b.text), [then]); assert.equal(findWord(then, "foam"), null); assert.ok(findWord(added, "foam")); assert.ok(today.includes(then) && today.some(t => t.startsWith(added)));
+  const { key, then, added, also } = data.example, today = saved("respironics_foam").results.find(r => r.mdr_report_key === key).mdr_text.map(t => t.text);
+  assert.deepEqual(archive.reports[key].map(b => b.text), [then]); assert.equal(findWord(then, "foam"), null); assert.ok(findWord(added, "foam")); assert.ok(today.includes(then) && today.some(t => t.startsWith(added) && t.endsWith(also))); assert.match(also, /FOAM WERE REPLACED DUE TO PREVENTIVE MAINTENANCE/); assert.match(page, /The added note says foam was replaced in that same service/);
+  assert.doesNotMatch(page, /carry this note/);
   assert.equal(data.example.received.slice(0, 7), "2020-07"); assert.ok(!Object.values(archive.reports).flat().some(b => b.text.includes("REASSESSED AS REPORTABLE FOAM")));
+});
+test("the page says what the January 2023 copy holds, not when the word came", () => {
+  assert.match(page, /had no mention of foam in the January 2023 copy/); assert.doesNotMatch(page, /word came after|added since|Is that an alarm/);
 });
 test("the switch has only the two dates we have a copy for, and one way on", () => {
   assert.equal(page.match(/type="radio"/g).length, 2); assert.match(page, /Show me the 4/); assert.doesNotMatch(page, /Keep watching|You waited|You raised/);
@@ -46,7 +50,7 @@ test("numbers typed into page text match the data", () => {
 
 test("the opening states the finding in under 12 words, and doesn't say when in between the word was added", () => {
   const head = /<h1[^>]*>([^<]+)</.exec(file("index.html"))[1]; assert.ok(head.split(/\s+|&nbsp;/).length < 12, head);
-  assert.doesNotMatch(head, /2020|early|only/); assert.match(page, /the record doesn't say when each one did/);
+  assert.doesNotMatch(head, /2020|early|only/); assert.match(page, /there is no copy from in between/);
 });
 
 // One test per blocker from the first December 22 review. The ones that need a browser are in page.flow.js.

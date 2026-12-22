@@ -4,19 +4,19 @@ import { ask, findWord, LIMIT, makers } from "./check.js";
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const still = matchMedia("(prefers-reduced-motion: reduce)"), phone = matchMedia("(max-width:960px)");
-const DAY = 864e5, toDay = s => Math.round(Date.parse(s) / DAY), toIso = n => new Date(n * DAY).toISOString().slice(0, 10);
 const show = (s, o) => new Date(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const nice = s => show(s, { month: "long", day: "numeric", year: "numeric" }), count = n => n.toLocaleString("en-US");
 const calm = s => s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu|lcd|mdr)\b/g, c => c.toUpperCase());
 const record = key => el("a", { href: `https://api.fda.gov/device/event.json?search=mdr_report_key:${key}`, textContent: "FDA data" });
 
-const TODAY = toDay(data.fetched), THEN = toDay(data.archive), { reports } = data;
+const { reports } = data;
 const rank = r => (r.group === "lead" ? 0 : 2) + (r.key === "9672716" ? 1 : 0);   // damaged foam first, the report of a death last
 const four = reports.filter(r => r.group === "lead" || r.group === "filter").sort((a, b) => rank(a) - rank(b));
 const rest = reports.filter(r => !four.includes(r));
 const FILTER = "Here, “foam” means the air filter";
 
-let step = "ask", now = TODAY, added = rest.length, paused = false, run = 0, opener;
+// today: which of the two copies is shown. Count, tiles, switch and clock date all follow it. at: the clock hands, 0 at January 2023, 1 at today.
+let step = "ask", today = true, at = 1, paused = false, run = 0, opener;
 
 const slips = new Map(reports.map(r => [r, el("div", { className: "slip", onclick: () => step === "four" && openCard(r, $("traybtn")) })]));
 $("slips").append(...slips.values());
@@ -27,7 +27,9 @@ $("months").append(...months.map((m, i) => el("span", { textContent: i === 15 ? 
 function place() {
   $("traylabel").textContent = `No “foam” in 2023: ${rest.length}`; $("normal").hidden = step === "ask"; $("traybtn").hidden = step !== "four";
   const small = phone.matches, board = $("board"), spot = new Map();
-  board.classList.toggle("pair", step === "pair"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask"); $("then").checked = !added; $("today").checked = !!added; $("count").firstChild.textContent = four.length + added; $("filtertag").style.display = step === "ask" ? "none" : "";
+  const acts = $("acts"), last = small && step === "pair", home = document.querySelector(last ? ".room" : ".say");       // on a phone, read both copies before the buttons
+  if (acts.parentNode !== home) last ? board.after(acts) : home.append(acts);       // moving it drops focus, so only when it must
+  board.classList.toggle("pair", step === "pair"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask"); $("then").checked = !today; $("today").checked = today; $("count").firstChild.textContent = today ? reports.length : four.length; $("filtertag").style.display = step === "ask" ? "none" : "";
   $("cal").style.height = "";
   let w = small ? 16 : 30, h = small ? step === "ask" ? 12 : 13 : 24;
   if (step === "pair") board.style.height = "auto";
@@ -49,12 +51,17 @@ function place() {
     $("slips").style.setProperty("--w", `${w}px`); $("slips").style.setProperty("--h", `${h}px`);
     for (const [r, s] of slips) {
       s.style.transform = `translate(${spot.get(r)[0]}px,${spot.get(r)[1]}px)`;
-      for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r) || step === "ask" && rest.includes(r) && rest.indexOf(r) < added, had: step === "ask" && four.includes(r), lead: step === "four" && r.group === "lead", filter: step === "four" && r.group === "filter", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
+      for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r) || step === "ask" && today && rest.includes(r), had: step === "ask" && four.includes(r), lead: step === "four" && r.group === "lead", filter: step === "four" && r.group === "filter", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
     }
   }
-  const day = toIso(now);
-  $("day").textContent = show(day, { month: "short", day: "numeric" }); $("year").textContent = day.slice(0, 4);
-  $("hour").style.transform = `rotate(${now * 5}deg)`; $("minute").style.transform = `rotate(${now * 60}deg)`;
+  drawClock();
+}
+
+// The clock names a date only once it stands on the copy being shown. On the way there it shows its hands.
+function drawClock() {
+  const day = at !== +today ? "" : today ? data.fetched : data.archive;
+  $("clock").classList.toggle("running", !day); $("day").textContent = day && show(day, { month: "short", day: "numeric" }); $("year").textContent = day.slice(0, 4);
+  $("hour").style.transform = `rotate(${305 + 90 * at}deg)`; $("minute").style.transform = `rotate(${60 + 1080 * at}deg)`;
 }
 
 function say(head, text, ...buttons) {
@@ -62,54 +69,52 @@ function say(head, text, ...buttons) {
   $("head").textContent = head; $("text").replaceChildren(...[text].flat());
   $("acts").replaceChildren(...buttons.map(([label, fn, cls = ""]) => el("button", { type: "button", textContent: label, onclick: fn, className: cls })));
 }
-const focusHead = () => $("head").focus({ preventScroll: true });
+// Every step starts at its headline, so bring it back if the reader has scrolled past it.
+const focusHead = () => { $("head").focus({ preventScroll: true }); if ($("head").getBoundingClientRect().top < 0) document.querySelector(".room").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" }); };
 const light = part => { $("filter").classList.toggle("lit", part === "filter"); $("foam").classList.toggle("lit", part === "foam"); };
 
-// Runs one motion: draw gets 0 to 1. Pause holds it, and the next step or a restart cancels it.
-function play(ms, draw) {
-  const id = ++run; let f = 0, last = performance.now();
-  if (still.matches) { draw(1); return Promise.resolve(true); }
-  draw(0);
+// Turns the clock to one of the two dates. Pause holds it, and the next step or a restart cancels it.
+function wind(to, ms, hold = 0) {
+  const id = ++run, from = at; let f = 0, last = performance.now();
+  if (still.matches) { at = to; drawClock(); return Promise.resolve(true); }
   return new Promise(done => requestAnimationFrame(function tick(t) {
     if (id !== run) return done(false);
     if (!paused) f = Math.min(1, f + Math.min(50, Math.max(0, t - last)) / ms);
-    last = t; draw(f); place();
+    last = t; at = from + (to - from) * Math.max(0, (f - hold) / (1 - hold)); drawClock();
     f < 1 ? requestAnimationFrame(tick) : done(true);
   }));
 }
-const part = (f, a, b) => Math.min(1, Math.max(0, (f - a) / (b - a)));
 
-// The FDA's January 2023 text, then the clock runs to today, then the word shows up in the other 63.
-// They change together after the clock stops, because the record doesn't say when each one did.
+// The January 2023 copy, then the clock runs to today. The count and all 63 tiles change together when it
+// arrives: there is no copy from in between, so the page has nothing true to show there.
 async function open() {
-  $("pause").hidden = still.matches;
-  if (await play(4400, f => { now = Math.round(THEN + (TODAY - THEN) * part(f, .2, .72)); added = Math.round(rest.length * part(f, .76, 1)); })) $("pause").hidden = true;
+  today = false; at = 0; $("pause").hidden = still.matches; place();
+  if (await wind(1, 3200, .28)) { today = true; settle(); place(); }
 }
 function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pause"; document.body.classList.toggle("paused", on); }
 
-function wind(to, ms) { const from = now; play(ms, f => { now = Math.round(from + (to - from) * f); }); }
 function settle() { setPaused(false); $("pause").hidden = true; }       // the opening is over, whatever it was doing
 
 // The switch: only the two dates we have a copy for. Tiles and count change at once, and the clock follows.
-function look(today) { settle(); added = today ? rest.length : 0; wind(today ? TODAY : THEN, 600); place(); }
+function look(now) { settle(); today = now; place(); wind(+now, 600); }
 
 function showFour() {
-  settle(); step = "four"; wind(THEN, 900);      // the text these four are quoted from
+  settle(); step = "four"; today = false; wind(0, 900);      // the text these four are quoted from
   $("drawer").textContent = `${nice(data.archive)}: the FDA's own files, kept by the Internet Archive. ${data.older} reports from before 2020 aren't shown.`;
   $("callabel").textContent = "Said “foam” in 2023: 4";
   $("notes").replaceChildren(...four.map(r => el("button", { type: "button", className: `note ${r.group}`, onclick: e => openCard(r, e.currentTarget) },
     el("b", { textContent: r.group === "lead" ? "Damaged foam" : FILTER }), ...marked(calm(r.then)), el("small", { textContent: `Received ${nice(r.received)}` }))));
-  say("Two of the 4 name damaged foam.", `A service center found both. That's the “field data” Axion also says to read. The other two mean the air filter. Sorting them is a job for the “Market Signal Miner” it suggests. In the remaining ${rest.length} the word came after January 2023.`, [`How did 4 become ${reports.length}?`, showPair]);
+  say("Two of the 4 name damaged foam.", `A service center found both. That's the “field data” Axion also says to read. The other two mean the air filter. Sorting them is a job for the “Market Signal Miner” it suggests. The other ${rest.length} had no mention of foam in the January 2023 copy.`, [`How did 4 become ${reports.length}?`, showPair]);
   place(); focusHead();
 }
 
 // One of the 63, as it read in each copy.
 function showPair() {
-  step = "pair"; wind(TODAY, 900); const { example: x, changed } = data, text = calm(x.then), sheet = (cls, name, ...kids) => el("article", { className: `half ${cls}` }, el("h3", { textContent: name }), el("p", { textContent: text }), ...kids);
-  $("pair").replaceChildren(sheet("first", "January 2023"), sheet("later", "Today", el("p", { className: "new" }, el("b", { textContent: "Added: " }), ...marked(calm(x.added) + "…"))));
+  step = "pair"; today = true; wind(1, 900); const { example: x, changed } = data, sheet = (cls, name, text, ...kids) => el("article", { className: `half ${cls}` }, el("h3", { textContent: name }), el("p", { textContent: text }), ...kids);
+  $("pair").replaceChildren(sheet("first", "January 2023", `“${calm(x.then)}”`), sheet("later", "Today", "The same text, plus this note:", el("p", { className: "new" }, ...`“${calm(x.added)}… ${calm(x.also)}”`.split(/\b(foam)\b/).map((t, i) => i % 2 ? el("mark", { textContent: t }) : t))));
   $("drawer").replaceChildren(`Report ${x.key}, received ${nice(x.received)}. `, record(x.key));
   say("A report of a damaged screen now mentions foam.", [
-    `Search today's text and it looks like a foam warning from July 2020. ${data.batch} of the ${rest.length} carry this note. None did in January 2023.`,
+    `The added note says foam was replaced in that same service, as preventive maintenance. ${data.batch} of the ${rest.length} now have a note calling them reassessed foam complaints. None did in the January 2023 copy.`,
     el("p", {}, "We have no copy from before Philips' April 2021 notice, so we can't be sure the two damaged-foam reports said it in 2020. ", el("b", { textContent: "Save each report the day it appears, and you can." })),
     el("details", {}, el("summary", { textContent: "Evidence" }),
       el("p", { textContent: "The two look early because the FDA numbers text as it enters the public file. Both damaged-foam lines are numbered among reports from September and November 2020." }),
@@ -120,7 +125,7 @@ function showPair() {
 }
 
 function restart() {
-  run++; step = "ask"; now = TODAY; added = rest.length; setPaused(false); light(); $("pause").hidden = true;
+  run++; step = "ask"; today = true; at = 1; settle(); light();
   $("notes").replaceChildren(); $("drawer").textContent = opening.drawer;
   say(opening.head, opening.text, go); place(); focusHead();
 }
@@ -135,7 +140,7 @@ function openCard(r, from) {
   opener = from; light(r.group === "filter" ? "filter" : r.group === "lead" ? "foam" : "");
   const list = four.includes(r) ? four : rest, at = list.indexOf(r), dates = r.followups.map(nice);
   const today = { filter: ["The same text."], lead: ["The same text, plus a note calling it one of the “previously closed complaints that were reassessed as reportable foam degradation complaints”."],
-    batch: ["Adds a note calling it one of the “previously closed complaints that were reassessed as reportable ", el("mark", { textContent: "foam" }), " degradation complaints”."] }[r.group] || ["Adds: ", ...marked(calm(r.added))];
+    batch: ["Adds a note calling it one of the “previously closed complaints that were reassessed as reportable ", el("mark", { textContent: "foam" }), " degradation complaints”.", ...(r.added ? [" It also says: ", ...marked(calm(r.added))] : [])] }[r.group] || ["Adds: ", ...marked(calm(r.added))];
   const next = el("button", { type: "button", className: "alt", textContent: "Next", onclick: () => { openCard(list[(at + 1) % list.length], opener); $("card").querySelector(".alt").focus({ preventScroll: true }); } });
   $("card").replaceChildren(el("p", { className: "small", id: "cardhead", textContent: `${at + 1} of ${list.length}. ${r.device}, received ${nice(r.received)}. ${r.group === "filter" ? `No recorded follow-up after ${dates.at(-1) || nice(r.received)}.` : `Follow-up received ${dates.join("; ")}.`}` }),
     ...(r.group === "filter" ? [el("h3", { textContent: FILTER + "." })] : []),
@@ -162,7 +167,7 @@ addEventListener("keydown", e => {
   const stops = [...$("card").querySelectorAll("a,button")], i = stops.indexOf(document.activeElement);
   e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
 });
-say(opening.head, opening.text, go); $("then").onchange = () => look(false); $("today").onchange = () => look(true); open(); place(); document.fonts.ready.then(place);
+say(opening.head, opening.text, go); $("then").onclick = () => look(false); $("today").onclick = () => look(true); open();   // click, not change: the selected side answers too document.fonts.ready.then(place);
 
 // One bar for every answer: first text, later text, can't tell.
 const PLACES = [["first", "In the first text"], ["later", "Only in later text"], ["unsure", "Can't tell"]];

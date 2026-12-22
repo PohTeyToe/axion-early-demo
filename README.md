@@ -8,11 +8,11 @@ Today, 67 Respironics reports received from January 2020 to April 25, 2021 menti
 
 ## What the evidence shows
 
-**1. The FDA's own file from January 10, 2023.** The FDA overwrites its yearly text files. The Internet Archive kept the 2020 and 2021 files, captured on January 13, 2023. All 67 reports are in them. Four mention foam: two name damaged foam, and in two "foam" means the air filter. All 70 blocks of text those files hold for the 67 read the same today.
+**1. The FDA's own file from January 10, 2023.** The FDA overwrites its yearly text files. The Internet Archive kept the 2020 and 2021 files, captured on January 13, 2023. All 67 reports are in them. Four mention foam: two name damaged foam, and in two "foam" means the air filter. The other 63 have no mention of foam in that copy. All 70 blocks of text those files hold for the 67 read the same today.
 
 **2. The FDA's numbering.** Each block of text has a number that rises as text enters the public file. Both damaged-foam lines sit in date order among reports received in September and November 2020. The other 63 foam notes are numbered far above the level of about April 26, 2021.
 
-**3. The later notes.** 55 of the 63 now say they are part of "a batch submission of previously closed complaints that were reassessed as reportable foam degradation complaints". The page shows one, 10338181. In January 2023 it was only about a damaged screen. The FDA received its follow-up on March 29, 2022, but the January 2023 file doesn't have that text.
+**3. The later notes.** 55 of the 63 now say they are part of "a batch submission of previously closed complaints that were reassessed as reportable foam degradation complaints". The page shows one, 10338181. In January 2023 it was only about a damaged screen. The note added since also says foam was replaced during that same evaluation, "due to preventive maintenance", and the page quotes that line. The FDA received its follow-up on March 29, 2022, but the January 2023 file doesn't have that text.
 
 ## What it doesn't prove
 
