@@ -1,12 +1,12 @@
 import data from "./data.js";
-import { ask, findWord, LIMIT, makers } from "./check.js";
+import { ask, LIMIT, makers } from "./check.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const still = matchMedia("(prefers-reduced-motion: reduce)"), phone = matchMedia("(max-width:960px)");
 const show = (s, o) => new Date(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const nice = s => show(s, { month: "long", day: "numeric", year: "numeric" }), count = n => n.toLocaleString("en-US");
-const calm = s => s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu|lcd|mdr)\b/g, c => c.toUpperCase());
+const calm = s => s.toLowerCase().replace(/(^|[.!?…]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu|lcd|mdr|[bh]\d)\b/g, c => c.toUpperCase());
 const record = key => el("a", { href: `https://api.fda.gov/device/event.json?search=mdr_report_key:${key}`, textContent: "FDA data" });
 
 const { reports } = data;
@@ -111,11 +111,11 @@ function showFour() {
 // One of the 63, as it read in each copy.
 function showPair() {
   step = "pair"; today = true; wind(1, 900); const { example: x, changed } = data, sheet = (cls, name, text, ...kids) => el("article", { className: `half ${cls}` }, el("h3", { textContent: name }), el("p", { textContent: text }), ...kids);
-  $("pair").replaceChildren(sheet("first", "January 2023", `“${calm(x.then)}”`), sheet("later", "Today", "The same text, plus this note:", el("p", { className: "new" }, ...`“${calm(x.added)}… ${calm(x.also)}”`.split(/\b(foam)\b/).map((t, i) => i % 2 ? el("mark", { textContent: t }) : t))));
+  $("pair").replaceChildren(sheet("first", "January 2023", `“${calm(x.then)}”`), sheet("later", "Today", "The same text, plus this note:", el("p", { className: "new" }, ...marked(calm(`${x.added}… ${x.also}`)))));
   $("drawer").replaceChildren(`Report ${x.key}, received ${nice(x.received)}. `, record(x.key));
   say("A report of a damaged screen now mentions foam.", [
-    `The added note says foam was replaced in that same service, as preventive maintenance. ${data.batch} of the ${rest.length} now have a note calling them reassessed foam complaints. None did in the January 2023 copy.`,
-    el("p", {}, "We have no copy from before Philips' April 2021 notice, so we can't be sure the two damaged-foam reports said it in 2020. ", el("b", { textContent: "Save each report the day it appears, and you can." })),
+    `The added note says foam was replaced in that same service, as preventive maintenance. ${data.batch} of the ${rest.length} now have a note calling them reassessed foam complaints; none did in the January 2023 copy. ${data.outside} of the ${data.batch} also say the device wasn't part of the recall.`,
+    el("p", {}, "We have no copy from before Philips' notice, so we can't be sure the two damaged-foam reports said it in 2020. ", el("b", { textContent: "Save each report the day it appears, and you can." })),
     el("details", {}, el("summary", { textContent: "Evidence" }),
       el("p", { textContent: "The two look early because the FDA numbers text as it enters the public file. Both damaged-foam lines are numbered among reports from September and November 2020." }),
       el("p", { textContent: `Text can still change under its number. In the FDA's 2020 file, ${count(changed.changed)} of ${count(changed.blocks_2023)} entries did after January 2023. None gained the word “foam”.` }),
@@ -130,17 +130,13 @@ function restart() {
   say(opening.head, opening.text, go); place(); focusHead();
 }
 
-function marked(line) {
-  const hit = findWord(line, "foam"); if (!hit) return [`“${line}”`];
-  const end = hit.index + (/^foam filter/i.test(line.slice(hit.index)) ? 11 : 4);
-  return ["“" + line.slice(0, hit.index), el("mark", { textContent: line.slice(hit.index, end) }), line.slice(end) + "”"];
-}
+const marked = line => `“${line}”`.split(/\b(foam(?: filter)?)\b/i).map((t, i) => i % 2 ? el("mark", { textContent: t }) : t);
 
 function openCard(r, from) {
   opener = from; light(r.group === "filter" ? "filter" : r.group === "lead" ? "foam" : "");
   const list = four.includes(r) ? four : rest, at = list.indexOf(r), dates = r.followups.map(nice);
-  const today = { filter: ["The same text."], lead: ["The same text, plus a note calling it one of the “previously closed complaints that were reassessed as reportable foam degradation complaints”."],
-    batch: ["Adds a note calling it one of the “previously closed complaints that were reassessed as reportable ", el("mark", { textContent: "foam" }), " degradation complaints”.", ...(r.added ? [" It also says: ", ...marked(calm(r.added))] : [])] }[r.group] || ["Adds: ", ...marked(calm(r.added))];
+  const today = r.group === "filter" ? ["The same text."] : r.group === "other" ? ["Adds: ", ...marked(calm(r.added))]
+    : ["Adds a note calling it one of the ", ...marked("previously closed complaints that were reassessed as reportable foam degradation complaints"), ".", ...(r.added ? [" The added text also says: ", ...marked(calm(r.added))] : [])];
   const next = el("button", { type: "button", className: "alt", textContent: "Next", onclick: () => { openCard(list[(at + 1) % list.length], opener); $("card").querySelector(".alt").focus({ preventScroll: true }); } });
   $("card").replaceChildren(el("p", { className: "small", id: "cardhead", textContent: `${at + 1} of ${list.length}. ${r.device}, received ${nice(r.received)}. ${r.group === "filter" ? `No recorded follow-up after ${dates.at(-1) || nice(r.received)}.` : `Follow-up received ${dates.join("; ")}.`}` }),
     ...(r.group === "filter" ? [el("h3", { textContent: FILTER + "." })] : []),
@@ -167,7 +163,8 @@ addEventListener("keydown", e => {
   const stops = [...$("card").querySelectorAll("a,button")], i = stops.indexOf(document.activeElement);
   e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
 });
-say(opening.head, opening.text, go); $("then").onclick = () => look(false); $("today").onclick = () => look(true); open();   // click, not change: the selected side answers too document.fonts.ready.then(place);
+say(opening.head, opening.text, go); $("then").onclick = () => look(false); $("today").onclick = () => look(true); open();   // click, not change: the selected side answers too
+document.fonts.ready.then(place);
 
 // One bar for every answer: first text, later text, can't tell.
 const PLACES = [["first", "In the first text"], ["later", "Only in later text"], ["unsure", "Can't tell"]];

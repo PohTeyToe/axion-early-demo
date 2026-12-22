@@ -36,6 +36,19 @@ test("the before-and-after report: no foam in the 2023 file, the note in today's
 test("the page says what the January 2023 copy holds, not when the word came", () => {
   assert.match(page, /had no mention of foam in the January 2023 copy/); assert.doesNotMatch(page, /word came after|added since|Is that an alarm/);
 });
+test("no card leaves out what its added text says about foam or the recall", () => {
+  const short = saved("reading").shortened; let outside = 0;
+  for (const r of saved("respironics_foam").results) {
+    const key = r.mdr_report_key, had = new Set(archive.reports[key].map(b => b.key)), card = data.reports.find(x => x.key === key).added ?? "";
+    for (const t of r.mdr_text.filter(t => !had.has(t.mdr_text_key)))
+      for (const s of t.text.replace(/\s+/g, " ").split(/(?<=[.;])\s*(?=[A-Z0-9])/).filter(s => /FOAM|RECALL|SCOPE|FIELD SAFETY|FSN/.test(s) && !s.includes("REASSESSED AS REPORTABLE")))
+        assert.ok(card.includes(short[key] && s.startsWith(short[key]) ? short[key] : s), `${key}: ${s}`);
+    outside += /NOT IN SCOPE|NOT-RECALL/.test(card);
+  }
+  for (const r of data.reports.filter(r => r.group === "batch" || r.group === "other")) assert.equal(r.then, archive.reports[r.key].find(b => b.type === "D").text.replace(/\s+/g, " ").trim());   // nor cuts the 2023 text short
+  assert.equal(outside, 12); assert.equal(data.outside, 12); assert.match(page, /also say the device wasn't part of the recall/);
+  assert.doesNotMatch(file("app.js"), /\/\/.*document\.fonts/);
+});
 test("the switch has only the two dates we have a copy for, and one way on", () => {
   assert.equal(page.match(/type="radio"/g).length, 2); assert.match(page, /Show me the 4/); assert.doesNotMatch(page, /Keep watching|You waited|You raised/);
 });

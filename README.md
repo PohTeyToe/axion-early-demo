@@ -12,7 +12,7 @@ Today, 67 Respironics reports received from January 2020 to April 25, 2021 menti
 
 **2. The FDA's numbering.** Each block of text has a number that rises as text enters the public file. Both damaged-foam lines sit in date order among reports received in September and November 2020. The other 63 foam notes are numbered far above the level of about April 26, 2021.
 
-**3. The later notes.** 55 of the 63 now say they are part of "a batch submission of previously closed complaints that were reassessed as reportable foam degradation complaints". The page shows one, 10338181. In January 2023 it was only about a damaged screen. The note added since also says foam was replaced during that same evaluation, "due to preventive maintenance", and the page quotes that line. The FDA received its follow-up on March 29, 2022, but the January 2023 file doesn't have that text.
+**3. The later notes.** 55 of the 63 now say they are part of "a batch submission of previously closed complaints that were reassessed as reportable foam degradation complaints". The page shows one, 10338181. In January 2023 it was only about a damaged screen. The note added since also says foam was replaced during that same evaluation, "due to preventive maintenance", and the page quotes that line. In 12 of the 55, a later note says the device wasn't part of the recall: 11 say it is "not in scope of the sound abatement foam recall", and 10483465 says it was marked as recalled by mistake. The FDA received its follow-up on March 29, 2022, but the January 2023 file doesn't have that text.
 
 ## What it doesn't prove
 
