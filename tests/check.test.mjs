@@ -43,7 +43,8 @@ test("no card leaves out what its added text says about foam or the recall", () 
     for (const t of r.mdr_text.filter(t => !had.has(t.mdr_text_key)))
       for (const s of t.text.replace(/\s+/g, " ").split(/(?<=[.;])\s*(?=[A-Z0-9])/).filter(s => /FOAM|RECALL|SCOPE|FIELD SAFETY|FSN/.test(s) && !s.includes("REASSESSED AS REPORTABLE")))
         assert.ok(card.includes(short[key] && s.startsWith(short[key]) ? short[key] : s), `${key}: ${s}`);
-    outside += /NOT IN SCOPE|NOT-RECALL/.test(card);
+    const own = t => t.split(/(?<=[.;])/).some(s => /RECALL|SCOPE/.test(s) && !s.includes("RECALL NOTIFICATION RELATED TO THE SOUND ABATEMENT FOAM IN CERTAIN"));   // about this device, in any words
+    assert.equal(own(card), r.mdr_text.some(t => own(t.text)), key); assert.equal(own(card), saved("reading").outside.includes(key), key); outside += own(card);
   }
   for (const r of data.reports.filter(r => r.group === "batch" || r.group === "other")) assert.equal(r.then, archive.reports[r.key].find(b => b.type === "D").text.replace(/\s+/g, " ").trim());   // nor cuts the 2023 text short
   assert.equal(outside, 12); assert.equal(data.outside, 12); assert.match(page, /also say the device wasn't part of the recall/);

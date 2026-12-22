@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 load = lambda n: json.loads((ROOT / "evidence" / f"{n}.json").read_text(encoding="utf-8"))
 FOAM = re.compile(r"\bfoam\b", re.I)
 ABOUT = re.compile("FOAM|RECALL|FIELD SAFETY|FSN")
-OUTSIDE = re.compile("NOT IN SCOPE OF THE SOUND ABATEMENT FOAM RECALL|NOT-RECALL DEVICE")
+GENERAL = "RECALL NOTIFICATION RELATED TO THE SOUND ABATEMENT FOAM IN CERTAIN"  # tells the reader about the recall, says nothing about this device
 RECALL = "2021-06-14"
 CUTOFF = "2021-04-25"  # the day before Philips first told the public about the foam
 BATCH = "BATCH SUBMISSION OF PREVIOUSLY CLOSED COMPLAINTS THAT WERE REASSESSED AS REPORTABLE FOAM DEGRADATION COMPLAINTS"
@@ -110,8 +110,10 @@ def compare(maker, word, name):
 quotes = {**reading["filter"], **reading["leads"]}
 event = lambda k: next(b["text"] for b in then[k] if b["type"] == "D")
 added = {k: note(r, {b["key"] for b in then[k]}) for k, r in by_key.items()}
-outside = [k for k, r in by_key.items() if any(OUTSIDE.search(t) for t in texts(r))]  # the maker later said these devices weren't in the recall
-assert len(outside) == 12 and set(outside) <= set(groups["batch"]) and all(OUTSIDE.search(added[k]) for k in outside)
+# Any other sentence about the recall is about the device itself. In all 12 it says the device was outside the recall,
+# read by hand. The list doesn't depend on a phrase, so a new wording, or a new report, fails here until someone reads it.
+outside = [k for k, r in by_key.items() if any(re.search("RECALL|SCOPE", s) and GENERAL not in s for t in texts(r) for s in re.split(r"(?<=[.;])", t))]
+assert sorted(outside) == sorted(reading["outside"]) and len(outside) == 12 and set(outside) <= set(groups["batch"])
 # The one report shown before and after: the 2023 file holds only its event, which still reads the same today.
 x = reading["example"]["key"]
 assert [b["text"] for b in then[x]] == [event(x)] and event(x) in texts(by_key[x]) and "PHYSICAL DAMAGE TO THE DEVICE'S LCD SCREEN" in event(x) and x in groups["batch"]
