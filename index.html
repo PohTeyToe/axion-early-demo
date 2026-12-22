@@ -26,15 +26,15 @@
     <div aria-live="polite">
       <h1 id="head" tabindex="-1">67 FDA reports mention foam today.
 In January 2023, 4&nbsp;did.</h1>
-      <p id="text">You're the “Market Signal Miner” Axion suggests. These Respironics reports predate Philips' notice of a foam risk. Are 4 enough?</p>
+      <p id="text">These Respironics reports predate Philips' notice of a foam risk. Is that an alarm?</p>
     </div>
     <div class="acts" id="acts"></div>
   </div>
 
   <div class="board" id="board">
-    <div class="sheet cal" id="cal"><b id="callabel"></b><ul class="legend" id="key"><li class="first">In January 2023: 4</li><li class="later">Added since: 63</li></ul><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
+    <div class="sheet cal" id="cal"><b id="callabel"></b><div id="view"><fieldset id="when" aria-label="Show the FDA text from"><label class="first"><input type="radio" name="when" id="then">January 2023</label><label class="later"><input type="radio" name="when" id="today" checked>Today</label></fieldset><b id="count"><span>67</span><span> mention foam</span></b></div><div id="notes"></div><div id="months" aria-hidden="true"></div></div>
     <div class="sheet tray" id="tray"><b id="traylabel"></b><button type="button" id="traybtn" class="plain" hidden>Compare them</button></div>
-    <div id="chart"></div>
+    <div id="pair"></div>
     <div id="slips" aria-hidden="true"></div>
     <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardhead" hidden></div>
   </div>
@@ -42,7 +42,7 @@ In January 2023, 4&nbsp;did.</h1>
   <svg id="stand" viewBox="0 0 1000 224" role="img" aria-label="An alarm clock and a breathing machine on a nightstand. The machine is cut away to show an air filter at the inlet and sound foam inside.">
     <g id="clock">
       <path class="ink" d="M94 200l-15 17M206 200l15 17"/>
-      <g id="bells"><path class="red" d="M78 70a34 34 0 0 1 52-34zM222 70a34 34 0 0 0-52-34z"/><path class="ink" d="M150 44V26M138 26h24"/></g>
+      <path class="red" d="M78 70a34 34 0 0 1 52-34zM222 70a34 34 0 0 0-52-34z"/><path class="ink" d="M150 44V26M138 26h24"/>
       <circle class="red" cx="150" cy="130" r="86"/><circle class="face" cx="150" cy="130" r="70"/>
       <path class="ink thin" d="M150 66v6M86 130h7M207 130h7"/><circle class="small-dial" cx="150" cy="104" r="28"/>
       <path class="ink" id="hour" d="M150 104V88"/><path class="ink thin" id="minute" d="M150 104V80"/>
@@ -63,7 +63,7 @@ In January 2023, 4&nbsp;did.</h1>
       <text class="tag" x="530" y="60">Sound foam (recalled)</text><path class="ink thin" d="M590 68v38"/>
     </g>
   </svg>
-  <div class="drawer"><p id="drawer">Clock: date of the FDA text.</p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
+  <div class="drawer"><p id="drawer"></p><button type="button" id="pause" class="plain" hidden>Pause</button></div>
 </section>
 
 <section class="try">

@@ -7,13 +7,13 @@ const still = matchMedia("(prefers-reduced-motion: reduce)"), phone = matchMedia
 const DAY = 864e5, toDay = s => Math.round(Date.parse(s) / DAY), toIso = n => new Date(n * DAY).toISOString().slice(0, 10);
 const show = (s, o) => new Date(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
 const nice = s => show(s, { month: "long", day: "numeric", year: "numeric" }), count = n => n.toLocaleString("en-US");
-const calm = s => s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu)\b/g, c => c.toUpperCase());
+const calm = s => s.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, m => m.toUpperCase()).replace(/\b(fda|cpap|bipap|fsn|icu|lcd|mdr)\b/g, c => c.toUpperCase());
 const record = key => el("a", { href: `https://api.fda.gov/device/event.json?search=mdr_report_key:${key}`, textContent: "FDA data" });
 
 const TODAY = toDay(data.fetched), THEN = toDay(data.archive), { reports } = data;
 const rank = r => (r.group === "lead" ? 0 : 2) + (r.key === "9672716" ? 1 : 0);   // damaged foam first, the report of a death last
 const four = reports.filter(r => r.group === "lead" || r.group === "filter").sort((a, b) => rank(a) - rank(b));
-const rest = reports.filter(r => !four.includes(r)), leads = four.slice(0, 2);
+const rest = reports.filter(r => !four.includes(r));
 const FILTER = "Here, “foam” means the air filter";
 
 let step = "ask", now = TODAY, added = rest.length, paused = false, run = 0, opener;
@@ -22,21 +22,20 @@ const slips = new Map(reports.map(r => [r, el("div", { className: "slip", onclic
 $("slips").append(...slips.values());
 const months = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 7));
 const monthName = m => show(m, { month: "short" }) + " ’" + m.slice(2, 4);
-$("months").append(...months.map((m, i) => el("span", { textContent: i === 15 ? "received" : i % 3 ? "" : monthName(m) })));
+$("months").append(...months.map((m, i) => el("span", { textContent: i === 15 ? "received" : i % 6 ? "" : monthName(m) })));
 
 function place() {
   $("traylabel").textContent = `No “foam” in 2023: ${rest.length}`; $("normal").hidden = step === "ask"; $("traybtn").hidden = step !== "four";
-  const small = phone.matches, board = $("board"), W = board.clientWidth, spot = new Map();
-  board.classList.toggle("chart", step === "proof"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask"); board.classList.toggle("before", step === "ask" && !added); $("filtertag").style.display = step === "ask" ? "none" : "";
+  const small = phone.matches, board = $("board"), spot = new Map();
+  board.classList.toggle("pair", step === "pair"); board.classList.toggle("four", step === "four"); board.classList.toggle("empty", step === "ask"); $("then").checked = !added; $("today").checked = !!added; $("count").firstChild.textContent = four.length + added; $("filtertag").style.display = step === "ask" ? "none" : "";
   $("cal").style.height = "";
   let w = small ? 16 : 30, h = small ? step === "ask" ? 12 : 13 : 24;
-  if (step === "proof") { [w, h] = [11, 9]; if (small) board.style.height = "430px"; else board.style.height = ""; drawChart(spot, W, board.clientHeight - 14); }
+  if (step === "pair") board.style.height = "auto";
   else {
-    $("chart").replaceChildren();
-    if (small) { const four = step === "four", cal = four ? $("notes").offsetHeight + 54 : 196; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 14 + (four ? 160 : 0)}px`; }
+    if (small) { const four = step === "four", cal = four ? $("notes").offsetHeight + 54 : 222; $("cal").style.height = `${cal}px`; board.style.height = `${cal + 14 + (four ? 160 : 0)}px`; }
     else board.style.height = step === "four" ? `${$("notes").offsetHeight + 74}px` : "";
     const cal = $("cal"), tray = $("tray"), pitch = (cal.clientWidth - 24) / 16, tw = small ? 17 : 24, per = Math.floor((tray.clientWidth - 22) / (tw + 4)), height = {};
-    if (step !== "four") { w = Math.min(w, pitch - 3); if (!small) h = Math.min(h, (cal.clientHeight - 78) / 9 - 4); }   // nine reports in the tallest month, under the key
+    if (step !== "four") { if (!small) { h = Math.min(32, (cal.clientHeight - 98) / 9 - 4); w = h * 1.3; } w = Math.min(w, pitch - 3); }   // nine reports in the tallest month, under the switch
     [...$("months").children].forEach((s, i) => s.style.left = `${12 + pitch * (i + .5)}px`);
     const top = small ? 60 : $("traylabel").offsetTop + $("traylabel").offsetHeight + 12, room = tray.clientHeight - top - (small ? 8 : $("traybtn").offsetHeight + 24), row = Math.min(h + 6, (room - h) / Math.max(1, Math.ceil(rest.length / per) - 1));
     for (const r of reports) {
@@ -46,29 +45,16 @@ function place() {
       else { const m = months.indexOf(r.received.slice(0, 7)), n = height[m] = (height[m] || 0) + 1; spot.set(r, [cal.offsetLeft + 12 + pitch * (m + .5) - w / 2, cal.offsetTop + cal.clientHeight - 32 - n * (h + (small ? 2 : 4))]); }
     }
   }
-  $("slips").style.setProperty("--w", `${w}px`); $("slips").style.setProperty("--h", `${h}px`);
-  for (const [r, s] of slips) {
-    s.style.transform = `translate(${spot.get(r)[0]}px,${spot.get(r)[1]}px)`;
-    const told = step === "four" || step === "proof";
-    for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r) || step === "ask" && rest.includes(r) && rest.indexOf(r) < added, had: step === "ask" && four.includes(r), lead: told && r.group === "lead", filter: r.key === "11474719" && told || r.group === "filter" && step === "four", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
+  if (step !== "pair") {
+    $("slips").style.setProperty("--w", `${w}px`); $("slips").style.setProperty("--h", `${h}px`);
+    for (const [r, s] of slips) {
+      s.style.transform = `translate(${spot.get(r)[0]}px,${spot.get(r)[1]}px)`;
+      for (const [c, on] of Object.entries({ none: step === "four" && rest.includes(r) || step === "ask" && rest.includes(r) && rest.indexOf(r) < added, had: step === "ask" && four.includes(r), lead: step === "four" && r.group === "lead", filter: step === "four" && r.group === "filter", can: step === "four", top: four.includes(r) })) s.classList.toggle(c, on);
+    }
   }
   const day = toIso(now);
   $("day").textContent = show(day, { month: "short", day: "numeric" }); $("year").textContent = day.slice(0, 4);
   $("hour").style.transform = `rotate(${now * 5}deg)`; $("minute").style.transform = `rotate(${now * 60}deg)`;
-}
-
-// Every piece of text sits at the day its report arrived and the number the FDA gave it.
-function drawChart(spot, W, H) {
-  const small = phone.matches, left = 14, right = W - 16, bottom = H - 34, low = 170e6, high = 345e6, start = toDay("2020-01-01"), end = toDay("2021-05-01");
-  const x = r => left + (toDay(r.received) - start) / (end - start) * (right - left), y = n => bottom - (n - low) / (high - low) * (bottom - 62), line = y(data.line);
-  for (const r of reports) spot.set(r, [x(r) - 5.5, y(r.first) - 4.5]);
-  const late = reports.filter(r => r.foam !== r.first).map(r => `<rect class="late" ${r.foam < data.line ? 'style="fill:#7faec2"' : ""} x="${x(r) - 5}" y="${y(r.foam) - 4}" width="10" height="8" rx="1"/>`).join("");
-  const tick = months.map((m, i) => i % (small ? 5 : 3) || i > 14 ? "" : `<text x="${left + (toDay(m + "-01") - start) / (end - start) * (right - left)}" y="${H - 12}">${monthName(m)}</text>`).join("");
-  const names = leads.map((r, i) => { const px = x(r), py = y(r.first); return `<text class="strong" style="fill:#bd3a1a" x="${px + (i ? 6 : -4)}" y="${py + (i ? 25 : -13)}" text-anchor="${i ? "start" : "end"}">Lead ${i + 1}</text>`; }).join("")
-    + four.filter(r => r.foam !== r.first).map(r => `<text x="${x(r) + 10}" y="${y(r.foam) + 5}">Air filter</text>`).join("");
-  $("chart").innerHTML = `<svg role="img" aria-label="Chart of when text entered the FDA's public file. In 63 reports the foam text came in well after Philips announced the risk on April 26, 2021. In four, including both leads, it is among reports from before."><text class="strong" x="${left}" y="28">Higher: entered the FDA's public file later</text>
-    <text x="${left}" y="${y(338.5e6) - 12}">Foam text in the other 63</text>${tick}<path class="axis" d="M${left} ${bottom + 8}H${right}"/><path class="rule" d="M${left} ${line}H${right}"/><text class="strong" x="${left}" y="${line - 9}">About April 26, 2021: Philips announces</text>${late}${names}
-    <text x="${right}" y="${bottom - 4}" text-anchor="end">Each report's first text</text></svg>`;
 }
 
 function say(head, text, ...buttons) {
@@ -101,36 +87,42 @@ async function open() {
 }
 function setPaused(on) { paused = on; $("pause").textContent = on ? "Play" : "Pause"; document.body.classList.toggle("paused", on); }
 
-function decide(raise) {
-  const from = now;
-  setPaused(false); $("pause").hidden = true; step = "four"; $("clock").classList.toggle("ring", raise);
-  play(900, f => { now = Math.round(from + (THEN - from) * f); });      // back to the text these four are quoted from
+function wind(to, ms) { const from = now; play(ms, f => { now = Math.round(from + (to - from) * f); }); }
+function settle() { setPaused(false); $("pause").hidden = true; }       // the opening is over, whatever it was doing
+
+// The switch: only the two dates we have a copy for. Tiles and count change at once, and the clock follows.
+function look(today) { settle(); added = today ? rest.length : 0; wind(today ? TODAY : THEN, 600); place(); }
+
+function showFour() {
+  settle(); step = "four"; wind(THEN, 900);      // the text these four are quoted from
   $("drawer").textContent = `${nice(data.archive)}: the FDA's own files, kept by the Internet Archive. ${data.older} reports from before 2020 aren't shown.`;
   $("callabel").textContent = "Said “foam” in 2023: 4";
   $("notes").replaceChildren(...four.map(r => el("button", { type: "button", className: `note ${r.group}`, onclick: e => openCard(r, e.currentTarget) },
     el("b", { textContent: r.group === "lead" ? "Damaged foam" : FILTER }), ...marked(calm(r.then)), el("small", { textContent: `Received ${nice(r.received)}` }))));
-  say(raise ? "You raised the alarm. Two of the 4 name damaged foam." : "You waited. Two of the 4 name damaged foam.",
-    `The other two mean the air filter. In the remaining ${rest.length} the word came after January 2023. ${data.batch} now say they were closed complaints, “reassessed as reportable foam degradation complaints”.`, ["When was that written?", proof]);
+  say("Two of the 4 name damaged foam.", `A service center found both. That's the “field data” Axion also says to read. The other two mean the air filter. Sorting them is a job for the “Market Signal Miner” it suggests. In the remaining ${rest.length} the word came after January 2023.`, [`How did 4 become ${reports.length}?`, showPair]);
   place(); focusHead();
 }
 
-function proof() {
-  step = "proof"; light("foam");
-  $("drawer").textContent = "Each square is a piece of text, placed by the day its report arrived.";
-  say("Two 2020 service reports describe damaged foam.", [
-    `Axion also says to read “field data”. Both findings came from there: a service center found damaged foam in two machines. The FDA received the reports in September and November 2020, and the foam line is in each one's first text.`,
-    el("p", {}, `The oldest copy we can check is from ${nice(data.archive)}, so we can't be sure they said it in 2020. `, el("b", { textContent: "Save each report the day it appears, and you can." })),
+// One of the 63, as it read in each copy.
+function showPair() {
+  step = "pair"; wind(TODAY, 900); const { example: x, changed } = data, text = calm(x.then), sheet = (cls, name, ...kids) => el("article", { className: `half ${cls}` }, el("h3", { textContent: name }), el("p", { textContent: text }), ...kids);
+  $("pair").replaceChildren(sheet("first", "January 2023"), sheet("later", "Today", el("p", { className: "new" }, el("b", { textContent: "Added: " }), ...marked(calm(x.added) + "…"))));
+  $("drawer").replaceChildren(`Report ${x.key}, received ${nice(x.received)}. `, record(x.key));
+  say("A report of a damaged screen now mentions foam.", [
+    `Search today's text and it looks like a foam warning from July 2020. ${data.batch} of the ${rest.length} carry this note. None did in January 2023.`,
+    el("p", {}, "We have no copy from before Philips' April 2021 notice, so we can't be sure the two damaged-foam reports said it in 2020. ", el("b", { textContent: "Save each report the day it appears, and you can." })),
     el("details", {}, el("summary", { textContent: "Evidence" }),
-      el("p", { textContent: "The FDA numbers text as it enters the public file. Both foam lines are numbered among reports from those two months. The later notes sit far higher on the chart." }),
-      el("p", { textContent: `Text can still change under its number. In the FDA's 2020 file, ${count(data.changed.changed)} of ${count(data.changed.blocks_2023)} entries did after January 2023. None gained the word “foam”.` }))],
+      el("p", { textContent: "The two look early because the FDA numbers text as it enters the public file. Both damaged-foam lines are numbered among reports from September and November 2020." }),
+      el("p", { textContent: `Text can still change under its number. In the FDA's 2020 file, ${count(changed.changed)} of ${count(changed.blocks_2023)} entries did after January 2023. None gained the word “foam”.` }),
+      el("p", { textContent: `The FDA received the follow-up shown here on ${nice(x.followup)}, but its text isn't in the ${nice(data.archive)} file.` }))],
     ["Try another maker", () => { document.querySelector(".try").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" }); $("form").maker.focus({ preventScroll: true }); }], ["Start over", restart, "alt"]);
   place(); focusHead();
 }
 
 function restart() {
-  run++; step = "ask"; now = TODAY; added = rest.length; setPaused(false); light(); $("pause").hidden = true; $("clock").classList.remove("ring");
+  run++; step = "ask"; now = TODAY; added = rest.length; setPaused(false); light(); $("pause").hidden = true;
   $("notes").replaceChildren(); $("drawer").textContent = opening.drawer;
-  say(opening.head, opening.text, ...choices); place(); focusHead();
+  say(opening.head, opening.text, go); place(); focusHead();
 }
 
 function marked(line) {
@@ -159,7 +151,7 @@ function closeCard() {
 }
 
 const opening = { head: $("head").textContent, text: $("text").textContent, drawer: $("drawer").textContent };
-const choices = [["Raise the alarm", () => decide(true)], ["Keep watching", () => decide(false), "alt"]];
+const go = ["Show me the 4", showFour];
 const routine = rest.find(r => r.group === "batch" && /service center/i.test(r.then));       // start with a routine service report
 $("traybtn").onclick = e => openCard(routine, e.currentTarget);
 $("pause").onclick = () => setPaused(!paused);
@@ -170,7 +162,7 @@ addEventListener("keydown", e => {
   const stops = [...$("card").querySelectorAll("a,button")], i = stops.indexOf(document.activeElement);
   e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
 });
-say(opening.head, opening.text, ...choices); open(); place(); document.fonts.ready.then(place);
+say(opening.head, opening.text, go); $("then").onchange = () => look(false); $("today").onchange = () => look(true); open(); place(); document.fonts.ready.then(place);
 
 // One bar for every answer: first text, later text, can't tell.
 const PLACES = [["first", "In the first text"], ["later", "Only in later text"], ["unsure", "Can't tell"]];

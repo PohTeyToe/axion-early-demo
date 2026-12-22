@@ -24,13 +24,23 @@ test("both leads have foam in the first text, and one filter report doesn't", ()
   assert.deepEqual(["10541636", "10788432", "11474719", "9672716"].map(at), ["first", "first", "first", "later"]);
   assert.match(page, /Foam is 3 here, not 4, because one air filter line came in a follow-up in April 2020/); assert.equal(data.reports.find(r => r.key === "9672716").followups[0].slice(0, 7), "2020-04");
 });
-test("four of the 67 have foam text numbered before the announcement", () => assert.equal(data.reports.filter(r => r.foam < data.line).length, 4));
+test("four of the 67 have foam text numbered before the announcement", () => {
+  const line = saved("text_numbers").announcement; assert.equal(saved("respironics_foam").results.filter(r => blocks(r).some(([n, , said]) => said && n < line)).length, 4);
+});
+test("the before-and-after report: no foam in the 2023 file, the note in today's record", () => {
+  const { key, then, added } = data.example, today = saved("respironics_foam").results.find(r => r.mdr_report_key === key).mdr_text.map(t => t.text);
+  assert.deepEqual(archive.reports[key].map(b => b.text), [then]); assert.equal(findWord(then, "foam"), null); assert.ok(findWord(added, "foam")); assert.ok(today.includes(then) && today.some(t => t.startsWith(added)));
+  assert.equal(data.example.received.slice(0, 7), "2020-07"); assert.ok(!Object.values(archive.reports).flat().some(b => b.text.includes("REASSESSED AS REPORTABLE FOAM")));
+});
+test("the switch has only the two dates we have a copy for, and one way on", () => {
+  assert.equal(page.match(/type="radio"/g).length, 2); assert.match(page, /Show me the 4/); assert.doesNotMatch(page, /Keep watching|You waited|You raised/);
+});
 test("the four groups cover all 67 once", () => {
   const n = g => data.reports.filter(r => r.group === g).length;
   assert.deepEqual([n("batch"), n("lead"), n("other"), n("filter"), new Set(data.reports.map(r => r.key)).size, data.batch], [55, 2, 8, 2, 67, 55]);
 });
 test("numbers typed into page text match the data", () => {
-  for (const s of [`${data.reports.length} FDA reports mention foam today.\nIn January 2023, 4&nbsp;did.`, "In January 2023: 4<", "Added since: 63<", "Two of the 4 name damaged foam", "The other two mean the air filter", "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
+  for (const s of [`${data.reports.length} FDA reports mention foam today.\nIn January 2023, 4&nbsp;did.`, `<span>${data.reports.length}</span><span> mention foam`, "Two of the 4 name damaged foam", "The other two mean the air filter", "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
   assert.equal(archive.words.respironics_foam.said_it.length, 4); assert.equal(data.older, 143); assert.match(page, /\$\{data\.older\} reports from before 2020/);
 });
 
@@ -56,17 +66,17 @@ test("blocker 3: whole words only", () => {
 test("blocker 5: every record links to the FDA's data by report number", () => assert.match(page, /api\.fda\.gov\/device\/event\.json\?search=mdr_report_key:\$\{key\}/));
 test("blocker 6: nothing loops forever", () => assert.doesNotMatch(file("style.css"), /infinite/));
 test("blocker 7: the ending leads with the two reports, and keeps the limit beside it", () => {
-  assert.ok(page.indexOf("Two 2020 service reports describe damaged foam.") < page.indexOf("The oldest copy we can check")); assert.doesNotMatch(page, /no proof|real leads/i);
+  assert.ok(page.indexOf("now mentions foam.") < page.indexOf("We have no copy from before")); assert.doesNotMatch(page, /no proof|real leads/i);
 });
 
 // And one per blocker from the second. Cases are the reviewers' own.
 test("round 2, blocker 1: the ending claims no more than the record, and prints the recount", () => {
-  assert.doesNotMatch(page, /months early|strong evidence/); assert.match(page, /so we can't be sure they said it in 2020/); assert.match(page, /Text can still change under its number/);
+  assert.doesNotMatch(page, /months early|strong evidence/); assert.match(page, /so we can't be sure the two damaged-foam reports said it in 2020/); assert.match(page, /Text can still change under its number/);
   assert.equal(archive.changed.blocks_2023, data.changed.blocks_2023); assert.equal(archive.changed.changed, data.changed.changed);
   assert.equal(archive.changed.gained_foam, 0); assert.deepEqual([archive.changed.changed, archive.changed.blocks_2023], [644, 3041923]); assert.ok(readme.includes("3,041,923 blocks") && readme.includes("644 read differently")); assert.ok(archive.changed.examples.some(([report, number]) => report === "9541069" && number === "173542411"));
 });
 test("round 2, blockers 2 and 3: numbers mean entering the public file, and the 4.1 million count is gone", () => {
-  assert.match(page, /entered the FDA's public file later/); assert.doesNotMatch(page, /million reports/); assert.equal(data.checked, undefined);
+  assert.match(page, /numbers text as it enters the public file/); assert.doesNotMatch(page, /million reports/); assert.equal(data.checked, undefined);
 });
 
 // Round 3. The live check sorts by a fact inside each report. It says nothing about what was public on a day.
