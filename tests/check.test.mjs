@@ -30,7 +30,7 @@ test("the four groups cover all 67 once", () => {
   assert.deepEqual([n("batch"), n("lead"), n("other"), n("filter"), new Set(data.reports.map(r => r.key)).size, data.batch], [55, 2, 8, 2, 67, 55]);
 });
 test("numbers typed into page text match the data", () => {
-  for (const s of [`${data.reports.length} FDA reports mention foam`, "Of your 67 reports, only 4", "Two of the 67", `${data.older} older foam reports`, "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
+  for (const s of [`${data.reports.length} FDA reports mention foam`, "Of your 67 reports, only 4", "Two of the 67", `${data.older} from before 2020`, "Said “foam” in 2023: 4"]) assert.ok(page.includes(s), s);
   assert.equal(archive.words.respironics_foam.said_it.length, 4);
 });
 
@@ -71,7 +71,8 @@ test("round 3, live check: no date to pick, and no claim about one", () => {
 });
 test("round 3, live check: first text, later text, can't tell", () => {
   assert.equal(sortReport([[5, D, false]], 0), null);
-  assert.equal(sortReport([[802447, D, false], [7948017, A, true]], 0), "first", "one submission is all first text, however it is numbered");
+  assert.equal(sortReport([[802447, D, false], [7948017, A, true]], 0), "unsure", "no follow-up recorded, but the word is only in a note numbered far above the rest");
+  assert.equal(sortReport([[802447, D, true], [7948017, A, false]], 0), "first");
   assert.equal(sortReport([[202200435, A, true], [202200436, D, false], [320780635, A, true]], 1), "first");
   assert.equal(sortReport([[202200435, A, false], [202200436, D, false], [320780635, A, true]], 1), "later");
   assert.equal(sortReport([[195227260, A, true], [195227261, D, false]], 1), "unsure", "a follow-up is recorded but left no separate text");

@@ -38,7 +38,7 @@ Pick a maker and a word. The page asks the FDA for matching reports received fro
 
 - **In the first text.** The word is in the text of the first submission.
 - **Only in later text.** The word is only in text a follow-up added.
-- **Can't tell.** A follow-up is recorded, but its text can't be told apart from the first.
+- **Can't tell.** The record doesn't show whether the text with this word came first.
 
 | January 2020 to April 25, 2021 | Reports | First text | Later only | Can't tell |
 |-|-|-|-|-|
@@ -46,9 +46,9 @@ Pick a maker and a word. The page asks the FDA for matching reports received fro
 | Respironics, "battery" | 1,369 | 1,247 | 105 | 17 |
 | Smith & Nephew, "foam" | 111 | 96 | 7 | 8 |
 
-How it tells them apart: text sent together gets neighbouring numbers, and in this window a follow-up's text is numbered far higher. The first text must hold the event description, and the next number must be more than 100,000 above it. Anything else goes under "Can't tell".
+How it tells them apart: text sent together gets neighbouring numbers, and in this window a follow-up's text is numbered far higher. The first text must hold the event description, and the next number must be more than 100,000 above it. Anything else goes under "Can't tell", and so does a report with no recorded follow-up when the word is only in a note numbered far above the rest, like 11220037.
 
-We checked the order two ways. All 1,346 reports that the rule puts under "first text" in the table already had the word in the January 2023 file. And in a one-off sample of 3,195 clear reports from this window, not kept here, none had a first number well below those of other reports received that day.
+We checked the order two ways. All 1,346 reports that the rule puts under "first text" in the table already had the word in the January 2023 file. And in a one-off sample of 3,195 clear reports from this window, not kept here, none had a first number well below those of other reports received that day. We only checked for numbers that were too low. A first text can also be numbered well after its report arrived, even after the follow-up did, as in report 9545473. So the search sorts text by its order inside a report and makes no claim about dates.
 
 The window is fixed because the order isn't reliable everywhere. Many reports from before 2010 are numbered out of order, and the 11-digit numbers used since August 2026 don't run in order inside a report.
 

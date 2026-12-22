@@ -22,7 +22,10 @@ export const findWord = (text, word) => new RegExp(`(?<![\\p{L}\\p{N}])${word.re
 // Text sent together gets neighbouring numbers. A follow-up's text is numbered far higher.
 export function sortReport(texts, followups) {
   if (!texts.some(t => t[2])) return null;
-  if (!followups) return "first";                                  // only one submission, so only one text
+  if (!followups) {                                                // one submission, but a stray note can be numbered far above it
+    const low = Math.min(...texts.map(t => t[0]));
+    return texts.some(t => t[2] && t[0] - low <= 1e5) ? "first" : "unsure";
+  }
   const all = texts.toSorted((a, b) => a[0] - b[0]);
   let n = 1; while (n < all.length && all[n][0] - all[n - 1][0] <= 10) n++;
   const first = all.slice(0, n), later = all.slice(n);

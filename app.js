@@ -116,7 +116,7 @@ function proof() {
   step = "proof"; light("foam");
   $("drawer").textContent = "Each square is a piece of text, placed by the day its report arrived.";
   say("Two 2020 service reports describe damaged foam.", [
-    `Axion also says to read “field data”. These came from there: a service center found damaged foam in two machines. The FDA received the reports in September and November 2020, and the foam line is in each one's first text.`,
+    `Axion also says to read “field data”. Both findings came from there: a service center found damaged foam in two machines. The FDA received the reports in September and November 2020, and the foam line is in each one's first text.`,
     el("p", {}, `The oldest copy we can check is from ${nice(data.archive)}, so we can't be sure they said it in 2020. `, el("b", { textContent: "Save each report the day it appears, and you can." })),
     el("details", {}, el("summary", { textContent: "Evidence" }),
       el("p", { textContent: "The FDA numbers text as it enters the public file. Both foam lines are numbered among reports from those two months. The later notes sit far higher on the chart." }),
@@ -209,7 +209,7 @@ form.onsubmit = async e => {
     });
     out.replaceChildren(el("h3", { textContent: `“${word}” is in the first text of ${count(c.first)} of ${count(reports.length)} reports.` }), bar(c), legend(c),
       ...(total > LIMIT ? [el("p", { textContent: `The FDA has ${count(total)}. This read the first ${count(LIMIT)} it received.` })] : []),
-      ...(c.unsure ? [el("p", { className: "small", textContent: "Can't tell: a follow-up is recorded, but its text can't be told apart from the first." })] : []), ...quotes);
+      ...(c.unsure ? [el("p", { className: "small", textContent: "Can't tell: the record doesn't show whether the text with this word came first." })] : []), ...quotes);
   } catch (err) {
     if (id !== asked) return;
     out.textContent = err.name === "TimeoutError" ? "The FDA's service took too long. Try again." : err instanceof TypeError ? "Couldn't reach the FDA's service. Check your connection and try again." : err.message;
