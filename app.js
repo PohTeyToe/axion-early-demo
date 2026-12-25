@@ -25,7 +25,7 @@ const monthName = m => show(m, { month: "short" }) + " ’" + m.slice(2, 4);
 $("months").append(...months.map((m, i) => el("span", { textContent: i === 15 ? "received" : i % 6 ? "" : monthName(m) })));
 
 function place() {
-  $("traylabel").textContent = `No “foam” in 2023: ${rest.length}`; $("normal").hidden = step === "ask"; $("traybtn").hidden = step !== "four";
+  $("traylabel").textContent = `No “foam” in 2023: ${rest.length}`; $("normal").hidden = step === "ask"; if ($("why")) $("why").hidden = step !== "ask"; $("traybtn").hidden = step !== "four";
   const small = phone.matches, board = $("board"), spot = new Map();
   const acts = $("acts"), last = small && step === "pair", home = document.querySelector(last ? ".room" : ".say");       // on a phone, read both copies before the buttons
   if (acts.parentNode !== home) last ? board.after(acts) : home.append(acts);       // moving it drops focus, so only when it must
@@ -125,7 +125,7 @@ function showPair() {
 }
 
 function restart() {
-  run++; step = "ask"; today = true; at = 1; settle(); light();
+  run++; step = "ask"; today = true; at = 1; settle(); light(); clearAnswer();
   $("notes").replaceChildren(); $("drawer").textContent = opening.drawer;
   say(opening.head, opening.text, go); place(); focusHead();
 }
@@ -185,7 +185,8 @@ function quote(r, word) {
 }
 
 const form = $("form"), out = $("result"), btn = form.querySelector("button"); let typing, asked = 0, stop;
-form.oninput = () => { asked++; stop?.abort(); btn.disabled = false; out.replaceChildren(); };   // an old answer never sits under new input
+function clearAnswer() { asked++; stop?.abort(); btn.disabled = false; out.replaceChildren(); }
+form.oninput = clearAnswer;   // an old answer never sits under new input
 form.maker.oninput = () => {
   clearTimeout(typing); const p = form.maker.value.trim().split(/\s/)[0];
   if (/^[a-z0-9]{3,}$/i.test(p)) typing = setTimeout(async () => { try { $("makers").replaceChildren(...(await makers(p.toLowerCase())).map(value => el("option", { value }))); } catch { /* suggestions are optional */ } }, 400);
@@ -204,6 +205,7 @@ form.onsubmit = async e => {
       return some.length ? [el("h4", { textContent: name }), ...some.map(r => quote(r, word))] : [];
     });
     out.replaceChildren(el("h3", { textContent: `“${word}” is in the first text of ${count(c.first)} of ${count(reports.length)} reports.` }), bar(c), legend(c),
+      ...(word.toLowerCase() === "foam" && c.first === 3 && four.every(f => reports.some(r => r.key === f.key)) ? [el("p", { className: "small", id: "why", hidden: !$("normal").hidden, textContent: $("three").textContent })] : []),   // the headline says 4; place() hides this while the rows that explain it are open
       ...(total > LIMIT ? [el("p", { textContent: `The FDA has ${count(total)}. This read the first ${count(LIMIT)} it received.` })] : []),
       ...(c.unsure ? [el("p", { className: "small", textContent: "Can't tell: the record doesn't show whether the text with this word came first." })] : []), ...quotes);
   } catch (err) {
