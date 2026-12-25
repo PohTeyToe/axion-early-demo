@@ -125,6 +125,15 @@ test("the search window, accents and quotes", () => {
   assert.ok(query("Respironics", "foam").endsWith("date_received:[20200101 TO 20210425]")); assert.equal(data.cutoff, "2021-04-25");
   assert.deepEqual(spellings(" Dräger "), ["Drager", "Draeger"]); assert.deepEqual(spellings("ResMed"), ["ResMed"]); assert.equal(query('a" OR b', "foam").split('"').length, 5);
 });
+// Applies each box's pattern as a browser does: to the whole value, with the v flag. The browser's own message is not tested here.
+test("a space before or after the maker or word is allowed, and nothing else new is", () => {
+  const html = file("index.html"), pattern = name => new RegExp(` name="${name}"[^>]* pattern="([^"]+)"`).exec(html)[1].replaceAll("&amp;", "&");
+  const allowed = (name, values) => values.filter(v => new RegExp(`^(?:${pattern(name)})$`, "v").test(v));
+  const words = ["foam", "foam ", " foam", " foam\u00a0"], makers = ["Respironics", "Respironics ", " Respironics", "\u00a0RESPIRONICS, INC. "];
+  assert.deepEqual(allowed("word", words), words); assert.deepEqual(allowed("maker", makers), makers);
+  assert.deepEqual(allowed("word", ["", "   ", "ab", " ab ", "two words", " two words ", "foam2"]), []);
+  assert.deepEqual(allowed("maker", ["", "   ", 'ab"c', "<b>x", ", INC", " , INC"]), []);
+});
 test("sharing tags and footer links", () => {
   const live = "https://axion-early-demo.vercel.app"; for (const t of ["og:title", "og:description", `og:image" content="${live}/og.png`, 'twitter:card" content="summary_large_image', "https://github.com/PohTeyToe/axion-early-demo", "https://abdallah-safi.vercel.app"]) assert.ok(page.includes(t), t);
   const png = readFileSync(new URL("../og.png", import.meta.url)); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]); assert.ok(readme.includes(`Live: ${live}`));
